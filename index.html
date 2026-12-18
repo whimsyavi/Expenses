@@ -70,6 +70,11 @@ label.cap,.g{display:block;font-size:13px;font-weight:600;color:var(--mute);marg
 .subs{margin:-6px 0 12px}
 .subs .r{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .subs .r::-webkit-scrollbar{display:none}
+.split{margin:-4px 0 12px}
+.split .sp{display:grid;grid-template-columns:minmax(0,1fr) 112px 44px;gap:8px;margin-bottom:8px}
+.split .sp .field{padding:0 10px}
+.split .x{border:0;background:none;font-size:22px;color:var(--mute);min-height:44px}
+.split .left{font-size:14px;margin:2px 0 6px}
 .pill.sm{flex:none;min-height:36px;padding:0 13px;font-size:13px}
 .pill[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .subbars{margin:0 0 6px 18px;padding-left:12px;border-left:2px solid var(--line)}
@@ -235,6 +240,12 @@ input[type=date].field{width:auto;min-width:150px}
         <div id="spendBits">
           <div class="cats" id="cats" role="radiogroup" aria-label="Category"></div>
           <div class="subs" id="subs"></div>
+          <button class="link" type="button" id="splitBtn" aria-expanded="false">Split across categories</button>
+          <div class="split" id="split" hidden>
+            <p class="left" id="splitLeft" aria-live="polite"></p>
+            <div id="splitRows"></div>
+            <button class="link" type="button" id="splitAdd">Add another part</button>
+          </div>
           <div class="pills" id="pays"></div>
         </div>
         <div id="billBits" hidden>
@@ -425,7 +436,7 @@ function clean(v) {
   const kind = v.kind === 'bill' || v.kind === 'open' ? v.kind : 'spend';
   const o = {kind, amt:r2(Number(v.amt)), note:String(v.note||'').slice(0,120), date:String(v.date), ts:Number(v.ts)||0};
   const key = x => typeof x === 'string' ? x.slice(0,40) : '';
-  if (kind === 'spend') { const L = LEGACY[v.cat]; o.cat = L ? L[0] : CK[v.cat] ? v.cat : 'other'; o.sub = String(v.sub || (L ? L[1] : '')).slice(0,40); o.pay = key(v.pay); }
+  if (kind === 'spend') { const L = LEGACY[v.cat]; o.cat = L ? L[0] : CK[v.cat] ? v.cat : 'other'; o.sub = String(v.sub || (L ? L[1] : '')).slice(0,40); o.pay = key(v.pay); if (v.grp) o.grp = key(v.grp); }
   else { o.card = key(v.card); o.pay = kind === 'bill' ? key(v.pay) : ''; }
   return o;
 }
@@ -622,7 +633,7 @@ function render() {
       html += `<button type="button" class="item bill" data-id="${esc(v.id)}"><span class="ico">${icon('card')}</span><span class="w"><b>Paid ${esc(shortName(v.card))} bill</b><span>${esc([PK[v.pay] ? 'from ' + shortName(v.pay) : '', v.note, 'not spending'].filter(Boolean).join(' · '))}</span></span><span class="a">${esc(money(v.amt))}</span></button>`;
     } else {
       const title = esc(v.note || v.sub || CK[v.cat].n);
-      const subl = [v.note ? catName(v) : v.sub ? CK[v.cat].n : '', shortName(v.pay)].filter(Boolean).join(' · ');
+      const subl = [v.note ? catName(v) : v.sub ? CK[v.cat].n : '', v.grp ? 'split' : '', shortName(v.pay)].filter(Boolean).join(' · ');
       html += `<button type="button" class="item" data-id="${esc(v.id)}"><span class="ico">${icon(v.cat)}</span><span class="w"><b>${title}</b><span>${esc(subl)}</span></span><span class="a">${esc(money(v.amt))}</span></button>`;
     }
   }
@@ -678,11 +689,39 @@ $('add').addEventListener('click', e => {
   const g = b.dataset.g, k = b.dataset.k;
   if (g === 'cat') { if (cat !== k) sub = ''; cat = k; lsSet(LS+'.cat', k); mark($('cats'), 'cat', k); drawSubs($('subs'), cat, sub); }
   if (g === 'sub') { sub = sub === k ? '' : k; drawSubs($('subs'), cat, sub); }
+  if (g === 'cat' || g === 'sub') splitLeft();
   if (g === 'pay') { pay = k; mark($('pays'), 'pay', k); lsSet(LS+'.pay', k); }
   if (g === 'card') { billCard = k; mark($('bills'), 'card', k); lsSet(LS+'.card', k); }
   if (g === 'from') { billFrom = k; mark($('bills'), 'from', k); lsSet(LS+'.from', k); }
 });
-$('amt').addEventListener('input', () => { $('err').textContent = ''; });
+$('amt').addEventListener('input', () => { $('err').textContent = ''; splitLeft(); });
+/* ---------- split one payment across categories ---------- */
+let splitOn = false;
+const catOpts = sel => CATS.map(c => `<option value="${esc(c.k)}|"${sel===c.k+'|'?' selected':''}>${esc(c.n)}</option>` + (c.s||[]).map(x => `<option value="${esc(c.k)}|${esc(x)}"${sel===c.k+'|'+x?' selected':''}>${esc(c.n)} · ${esc(x)}</option>`).join('')).join('');
+function splitRow() {
+  const d = document.createElement('div'); d.className = 'sp';
+  d.innerHTML = `<select class="field" aria-label="Category for this part">${catOpts('other|')}</select><input class="field" inputmode="decimal" placeholder="₹ amount" aria-label="Amount for this part"><button class="x" type="button" aria-label="Remove this part">×</button>`;
+  $('splitRows').appendChild(d); splitLeft(); return d;
+}
+function splitParts() { return [...$('splitRows').children].map(d => { const [k, sb] = d.querySelector('select').value.split('|'); return {cat:k, sub:sb||'', amt:parseAmt(d.querySelector('input').value)}; }); }
+function splitLeft() {
+  if (!splitOn) return;
+  const tot = parseAmt($('amt').value), parts = splitParts();
+  const used = r2(parts.reduce((a, x) => a + (x.amt || 0), 0));
+  $('splitLeft').textContent = tot === null ? `Type the total above. Whatever the parts below don’t cover stays in ${catName({cat, sub})}.`
+    : `${money(r2(tot - used))} stays in ${catName({cat, sub})}, the category picked above.`;
+  $('splitAdd').hidden = $('splitRows').children.length >= 2;
+}
+function setSplit(on) {
+  splitOn = on; $('split').hidden = !on; $('splitBtn').setAttribute('aria-expanded', on);
+  $('splitBtn').textContent = on ? 'Don’t split' : 'Split across categories';
+  $('splitRows').innerHTML = ''; if (on) splitRow().querySelector('select').focus();
+}
+$('splitBtn').addEventListener('click', () => setSplit(!splitOn));
+$('splitAdd').addEventListener('click', () => splitRow().querySelector('select').focus());
+$('splitRows').addEventListener('input', splitLeft);
+$('splitRows').addEventListener('change', splitLeft);
+$('splitRows').addEventListener('click', e => { const x = e.target.closest('.x'); if (!x) return; x.parentElement.remove(); if (!$('splitRows').children.length) setSplit(false); else splitLeft(); });
 $('add').addEventListener('submit', e => {
   e.preventDefault();
   const amt = parseAmt($('amt').value);
@@ -690,6 +729,23 @@ $('add').addEventListener('submit', e => {
   if (entryMode === 'bill' && !isCard(billCard)) { $('err').textContent = 'Add a credit card under Ways you pay first.'; return; }
   const date = $('date').value || todayStr();
   const note = $('note').value.trim();
+  if (entryMode === 'spend' && splitOn) {
+    const parts = splitParts();
+    if (parts.some(x => x.amt === null)) { $('err').textContent = 'Give each part an amount above zero, or remove it.'; return; }
+    const rest = r2(amt - parts.reduce((a, x) => a + x.amt, 0));
+    if (rest < 0) { $('err').textContent = `The parts add up to more than ${money(amt)}. Lower one of them.`; return; }
+    const grp = newId(), ts = Date.now(), pk = PK[pay] ? pay : '';
+    const all = (rest > 0 ? [{cat, sub, amt:rest}] : []).concat(parts);
+    const made = all.map((x, i) => ({id:newId() + i, grp:all.length > 1 ? grp : '', kind:'spend', amt:x.amt, cat:x.cat, sub:x.sub, pay:pk, note, date, ts:ts + i}));
+    for (const v of made) store.items[v.id] = {...clean(v), id:v.id};
+    saveLS();
+    $('amt').value = ''; $('note').value = ''; $('date').value = todayStr(); $('err').textContent = '';
+    $('amt').blur(); $('note').blur();
+    if (ymOf(date) !== viewYM) viewYM = ymOf(date);
+    setSplit(false); sub = ''; drawSubs($('subs'), cat, sub); render();
+    toast(`Added ${money(amt)} ${made.length > 1 ? 'split ' + made.length + ' ways' : '· ' + catName(made[0])}${pk ? ' · ' + shortName(pk) : ''}`, () => { for (const v of made) delete store.items[v.id]; saveLS(); render(); });
+    return;
+  }
   const item = entryMode === 'spend'
     ? {id:newId(), kind:'spend', amt, cat, sub, pay:PK[pay] ? pay : '', note, date, ts:Date.now()}
     : {id:newId(), kind:'bill', amt, card:billCard, pay:isBank(billFrom) ? billFrom : '', note, date, ts:Date.now()};
