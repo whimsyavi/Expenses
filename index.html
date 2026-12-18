@@ -910,7 +910,7 @@ $('iForm').addEventListener('submit', async e => {
   let r;
   try { r = importData(JSON.parse(text)); } catch (err) { $('iErr').textContent = 'That doesn’t look like an expenses backup. Copy it again and paste the whole thing.'; return; }
   closeSheets();
-  toast(`Imported ${r.n} ${r.n===1?'entry':'entries'}` + (r.methods ? ` and ${r.methods} ways to pay` : ''));
+  toast(`Imported ${r.n} ${r.n===1?'entry':'entries'}` + (r.methods ? ` and ${r.methods} ${r.methods===1?"way":"ways"} to pay` : ''));
 });
 
 /* ---------- copy CSV ---------- */
