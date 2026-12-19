@@ -19,7 +19,7 @@
 @media(prefers-color-scheme:dark){:root{--bg:#0e0e0e;--ink:#f3f3f3;--mute:#9b9b9b;--line:#2a2a2a;--chip:#1c1c1c;--red:#ec1c3f;--shade:rgba(0,0,0,.65)}}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 [hidden]{display:none!important}
@@ -250,10 +250,11 @@ input[type=date].field{width:auto;min-width:150px}
 .cdr select.field{padding:0 8px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
 .two label.cap{margin-top:0}
-.tab{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+/* overflow is clipped on each tab, not on the page, because on iPhone that kept the fixed tab bar from staying put */
+.tab{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));overflow-x:hidden;overflow-x:clip}
 .tab:not(#tab-home){padding-top:max(4px,env(safe-area-inset-top,0px))}
 main.band{max-width:760px;margin:0 auto}
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding:4px max(6px,env(safe-area-inset-left,0px)) calc(4px + env(safe-area-inset-bottom,0px))}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;-webkit-transform:translateZ(0);transform:translateZ(0);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding:4px max(6px,env(safe-area-inset-left,0px)) calc(4px + env(safe-area-inset-bottom,0px))}
 .tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;font-size:11px;font-weight:600;color:var(--mute);padding:0}
 .tabbar svg{width:24px;height:24px}
 .tabbar button[aria-current=page]{color:var(--red)}
