@@ -1640,6 +1640,7 @@ function xPick() {
   const m = $('xMonth').value; return [`${m}-01`, monthEnd(m), `expenses-${m}.csv`, monthName(m)];
 }
 function xUpdate() {
+  if (typeof xResetPdf === 'function') xResetPdf();
   for (const b of $('xMode').querySelectorAll('[data-x]')) b.setAttribute('aria-pressed', b.dataset.x === xMode);
   for (const el of $('xForm').querySelectorAll('[data-xp]')) el.hidden = el.dataset.xp !== xMode;
   const [f, t, , words] = xPick(), r = csvFor(f, t);
@@ -1665,7 +1666,7 @@ async function saveFile(data, name, type) {
     let f; try { f = new File([data], name, {type:t}); } catch (e) { break; }
     if (navigator.canShare && navigator.share && navigator.canShare({files:[f]})) {
       try { await navigator.share({files:[f], title:name}); return 'shared'; }
-      catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; break; }
+      catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; if (e && e.name === 'NotAllowedError') return 'blocked'; break; }
     }
   }
   try {
@@ -1791,16 +1792,28 @@ function reportPdf(from, to, words) {
   finish();
   return pdfFromJpegs(pages);
 }
+/* iPhone only opens the share screen straight from a tap, so the PDF is made first and the next tap shares it */
+let xReady = null;
+function xResetPdf() { xReady = null; $('xPdf').textContent = 'PDF report'; $('xPdf').disabled = false; }
 $('xPdf').addEventListener('click', async () => {
-  const [f, t, name, words] = xPick(), r = csvFor(f, t);
+  const [f, t, name, words] = xPick(), key = f + '|' + t, pname = name.replace(/\.csv$/, '.pdf');
+  $('xErr').textContent = '';
+  if (xReady && xReady.key === key) {
+    const res = await saveFile(xReady.pdf, pname, 'application/pdf');
+    if (res === 'cancelled') return;
+    if (res === 'blocked') { $('xErr').textContent = 'Your phone didn’t open the share screen. Tap Share PDF again.'; return; }
+    if (res === 'failed') { $('xErr').textContent = 'Couldn’t save the PDF here. Try the CSV file.'; return; }
+    const n = xReady.n; closeSheets(); xResetPdf(); toast(savedMsg(res, pname, n)); return;
+  }
+  const r = csvFor(f, t);
   if (!r.n) { $('xErr').textContent = `Nothing logged in ${words}.`; return; }
-  let pdf;
-  try { pdf = reportPdf(f, t, words); } catch (err) { console.error(err); $('xErr').textContent = 'Couldn’t make the PDF on this phone. Try the CSV file.'; return; }
-  const pname = name.replace(/\.csv$/, '.pdf');
-  const res = await saveFile(pdf, pname, 'application/pdf');
-  if (res === 'cancelled') return;
-  if (res === 'failed') { $('xErr').textContent = 'Couldn’t save the PDF here. Try the CSV file.'; return; }
-  closeSheets(); toast(savedMsg(res, pname, r.n));
+  $('xPdf').textContent = 'Making PDF…'; $('xPdf').disabled = true;
+  setTimeout(() => {
+    try { xReady = {key, n:r.n, pdf:reportPdf(f, t, words)}; }
+    catch (err) { console.error(err); xResetPdf(); $('xErr').textContent = 'Couldn’t make the PDF on this phone. Try a shorter period, or the CSV file.'; return; }
+    $('xPdf').disabled = false; $('xPdf').textContent = 'Share PDF';
+    $('xCount').textContent = `Your PDF is ready (${r.n} ${r.n === 1 ? 'entry' : 'entries'}). Tap Share PDF to save or send it.`;
+  }, 30);
 });
 $('xCopy').addEventListener('click', async () => {
   const [f, t] = xPick(), r = csvFor(f, t);
