@@ -276,29 +276,6 @@ button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
 .emi .emore .s{display:block;font-size:13px;color:var(--mute)}
 .emi .emore .link{min-height:36px;font-size:14px}
 .emi .track{height:6px;margin:6px 0 4px}
-#report{display:none}
-@media print{
-  @page{margin:12mm}
-  html,body{background:#fff!important}
-  body>*:not(#report){display:none!important}
-  #report{display:block;color:#0b0b0b;background:#fff;font:10.5pt/1.4 Archivo,system-ui,-apple-system,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .rp-band{background:#e4002b;color:#fff;border-radius:10px;padding:16px 18px 14px}
-  .rp-band h1{font-size:24pt;font-stretch:112%;font-weight:800;margin:0}
-  .rp-band p{margin:4px 0 0;font-size:11pt;font-weight:600}
-  .rp-tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 14px;margin:14px 0 4px;padding-top:10px;border-top:1px solid rgba(255,255,255,.6)}
-  .rp-tot span{display:block;font-size:8.5pt;font-weight:600;opacity:.9}
-  .rp-tot b{font-size:14pt;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums}
-  .rp h2{font-size:14pt;font-stretch:112%;font-weight:800;margin:18px 0 6px;border-top:3px solid #0b0b0b;padding-top:6px}
-  .rp table{width:100%;border-collapse:collapse}
-  .rp td,.rp th{padding:4px 2px;border-bottom:1px solid #e4e4e4;text-align:left;vertical-align:top}
-  .rp th{font-size:8.5pt;color:#666;font-weight:700}
-  .rp td.n,.rp th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .rp tr.dh td{background:#f6f6f6;font-weight:700;border-bottom:2px solid #e4002b;break-after:avoid}
-  .rp tr{break-inside:avoid}
-  .rp .m{color:#666;font-size:9pt}
-  .rp .rpbar{height:6px;background:#e4002b;border-radius:3px}
-  .rp .foot{margin-top:14px;color:#666;font-size:8.5pt}
-}
 </style>
 </head>
 <body>
@@ -461,8 +438,6 @@ button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
 </main>
 </div>
 
-<div id="report" aria-hidden="true"></div>
-
 <nav class="tabbar" aria-label="Sections">
   <button type="button" data-go="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg><span>Home</span></button>
   <button type="button" data-go="cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5h18v11H3zM3 10h18M6.5 14.5h4"/></svg><span>Cards</span></button>
@@ -586,7 +561,7 @@ button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
     <p class="hint" id="xCount" aria-live="polite"></p>
     <p class="err" id="xErr" role="alert"></p>
     <div class="two" style="margin-top:4px"><button class="go" type="button" id="xPdf" style="margin:0">PDF report</button><button class="go dark" type="submit" style="margin:0">CSV file</button></div>
-    <p class="hint">The PDF report opens your phone’s print screen. Tap Share or Save to Files there to keep it as a PDF. The CSV file is plain data for a spreadsheet.</p>
+    <p class="hint">Both open your phone’s share screen. Tap Save to Files, or send the file to an app. The PDF is a report to read; the CSV is plain data for a spreadsheet.</p>
     <button class="link" type="button" id="xCopy">Copy the CSV instead</button>
   </form>
 </div>
@@ -1582,20 +1557,10 @@ function backupText() { return JSON.stringify({app:'expense-tracker', v:2, expor
 function markBackup() { store.lastBackup = Date.now(); saveLS(); render(); }
 $('backup').addEventListener('click', async () => {
   const data = backupText(), name = `expenses-backup-${todayStr()}.json`;
-  try {
-    const f = new File([data], name, {type:'application/json'});
-    if (navigator.canShare && navigator.canShare({files:[f]})) {
-      await navigator.share({files:[f], title:'Expenses backup'});
-      markBackup(); toast('Backup made. Keep it in Files or iCloud Drive.'); return;
-    }
-  } catch (e) { if (e && e.name === 'AbortError') return; }
-  try {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([data], {type:'application/json'})); a.download = name;
-    document.body.appendChild(a); a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-    markBackup(); toast('Backup file saved to Downloads');
-  } catch (e) { toast('Couldn’t make the backup file'); }
+  const res = await saveFile(data, name, 'application/json');
+  if (res === 'cancelled') return;
+  if (res === 'failed') { toast('Couldn’t make the backup file'); return; }
+  markBackup(); toast(res === 'shared' ? 'Backup made. Keep it in Files or iCloud Drive.' : res === 'opened' ? 'Opened the backup. Tap Share, then Save to Files.' : 'Backup file saved to Downloads');
 });
 function importData(d) {
   if (!d || typeof d !== 'object') throw new Error('bad');
@@ -1693,49 +1658,149 @@ function openExport() {
 $('copy').addEventListener('click', openExport);
 $('xMode').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (!b) return; xMode = b.dataset.x; xUpdate(); });
 for (const id of ['xDay', 'xMonth', 'xYear', 'xFrom', 'xTo']) { $(id).addEventListener('change', xUpdate); $(id).addEventListener('input', xUpdate); }
+/* save or share a file. On iPhone the share screen is the way to keep a file (Save to Files);
+   if sharing a file isn't possible, the file opens in its own view, which has a Share button */
+async function saveFile(data, name, type) {
+  for (const t of type === 'text/csv' ? [type, 'text/plain'] : [type]) {
+    let f; try { f = new File([data], name, {type:t}); } catch (e) { break; }
+    if (navigator.canShare && navigator.share && navigator.canShare({files:[f]})) {
+      try { await navigator.share({files:[f], title:name}); return 'shared'; }
+      catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; break; }
+    }
+  }
+  try {
+    const url = URL.createObjectURL(new Blob([data], {type}));
+    setTimeout(() => URL.revokeObjectURL(url), 120000);
+    const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+    if (standalone) { const win = window.open(url, '_blank'); if (win) return 'opened'; }
+    const a = document.createElement('a'); a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 2000);
+    return 'saved';
+  } catch (e) { return 'failed'; }
+}
+const savedMsg = (r, name, n) => r === 'shared' ? `Exported ${n} ${n === 1 ? 'entry' : 'entries'}` : r === 'opened' ? 'Opened the file. Tap Share to save it.' : `Saved ${name}`;
 $('xForm').addEventListener('submit', async e => {
   e.preventDefault();
   const [f, t, name, words] = xPick(), r = csvFor(f, t);
   if (!r.n) { $('xErr').textContent = `Nothing logged in ${words}.`; return; }
-  try {
-    const file = new File([r.csv], name, {type:'text/csv'});
-    if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:name}); closeSheets(); toast(`Exported ${r.n} ${r.n === 1 ? 'entry' : 'entries'}`); return; }
-  } catch (err) { if (err && err.name === 'AbortError') return; }
-  try {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([r.csv], {type:'text/csv'})); a.download = name;
-    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-    closeSheets(); toast(`Saved ${name}`);
-  } catch (err) { $('xErr').textContent = 'Couldn’t make the file here. Try Copy it instead.'; }
+  const res = await saveFile(r.csv, name, 'text/csv');
+  if (res === 'cancelled') return;
+  if (res === 'failed') { $('xErr').textContent = 'Couldn’t make the file here. Try Copy the CSV instead.'; return; }
+  closeSheets(); toast(savedMsg(res, name, r.n));
 });
-/* PDF report: built in the page and printed, so it works offline; iPhone's print screen saves it as a PDF */
-function reportHTML(from, to, words) {
+
+/* ---------- PDF report: drawn page by page on a canvas in the app's font and red theme, then put into a PDF file. No internet needed. ---------- */
+function b64bytes(b64) { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+function pdfFromJpegs(pages) { // pages: [{jpg:Uint8Array, w, h}] in pixels; each becomes one A4 page
+  const parts = [], offs = []; let len = 0;
+  const push = x => { const b = typeof x === 'string' ? Uint8Array.from(x, ch => ch.charCodeAt(0) & 255) : x; parts.push(b); len += b.length; }; // all PDF text here is plain ASCII
+  const obj = (id, ...body) => { offs[id] = len; push(`${id} 0 obj\n`); for (const b of body) push(b); push('\nendobj\n'); };
+  push('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, `<< /Type /Pages /Kids [${pages.map((_, i) => `${3 + 3*i} 0 R`).join(' ')}] /Count ${pages.length} >>`);
+  pages.forEach((pg, i) => {
+    const id = 3 + 3*i, cmd = `q 595.28 0 0 841.89 0 0 cm /Im${i} Do Q`;
+    obj(id, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im${i} ${id + 2} 0 R >> >> /Contents ${id + 1} 0 R >>`);
+    obj(id + 1, `<< /Length ${cmd.length} >>\nstream\n`, cmd, '\nendstream');
+    obj(id + 2, `<< /Type /XObject /Subtype /Image /Width ${pg.w} /Height ${pg.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.jpg.length} >>\nstream\n`, pg.jpg, '\nendstream');
+  });
+  const size = 3 + 3*pages.length, xref = len;
+  push(`xref\n0 ${size}\n0000000000 65535 f \n` + offs.slice(1, size).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join(''));
+  push(`trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  const out = new Uint8Array(len); let o = 0; for (const b of parts) { out.set(b, o); o += b.length; }
+  return out;
+}
+function reportPdf(from, to, words) {
   const all = view().filter(v => v.kind !== 'open' && v.date >= from && v.date <= to).sort((a, b) => a.date.localeCompare(b.date) || a.ts - b.ts);
   const sp = all.filter(v => v.kind === 'spend'), tot = sum(sp);
-  const t = (label, n) => `<div><span>${esc(label)}</span><b>${esc(money(n))}</b></div>`;
+  const RED = '#e4002b', INK = '#0b0b0b', MUTE = '#666666', LINE = '#e4e4e4';
+  const W = 1190, H = 1684, M = 64, CW = W - 2*M, BOTTOM = H - M - 40;
+  const font = (w, px) => `${w} ${px}px Archivo, -apple-system, "Helvetica Neue", sans-serif`;
+  const period = words.charAt(0).toUpperCase() + words.slice(1);
+  const dlong = ds => parseD(ds).toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'});
+  const pages = []; let c = null, ctx = null, y = 0, pageNo = 0;
+  const finish = () => {
+    if (!c) return;
+    ctx.font = font(500, 18); ctx.fillStyle = MUTE; ctx.textAlign = 'right'; ctx.fillText(`Page ${pageNo}`, W - M, H - M + 6); ctx.textAlign = 'left';
+    pages.push({jpg:b64bytes(c.toDataURL('image/jpeg', 0.85).split(',')[1]), w:W, h:H});
+    c.width = 1; c.height = 1; c = null; // free the page's memory before drawing the next one
+  };
+  const newPage = () => {
+    finish(); pageNo++;
+    c = document.createElement('canvas'); c.width = W; c.height = H; ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H); ctx.textBaseline = 'alphabetic'; y = M;
+    if (pageNo > 1) { ctx.font = font(700, 20); ctx.fillStyle = RED; ctx.fillText('Expenses', M, y + 18); ctx.fillStyle = MUTE; ctx.font = font(500, 20); ctx.fillText(` · ${period}`, M + ctx.measureText('Expenses').width + 2, y + 18); y += 46; }
+  };
+  const need = h => { if (y + h > BOTTOM) newPage(); };
+  const fit = (t, w) => { t = String(t); if (ctx.measureText(t).width <= w) return t; while (t.length > 1 && ctx.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; };
+  const right = (t, x, yy) => { ctx.textAlign = 'right'; ctx.fillText(t, x, yy); ctx.textAlign = 'left'; };
+  const rrect = (x, yy, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, yy); ctx.arcTo(x + w, yy, x + w, yy + h, r); ctx.arcTo(x + w, yy + h, x, yy + h, r); ctx.arcTo(x, yy + h, x, yy, r); ctx.arcTo(x, yy, x + w, yy, r); ctx.closePath(); ctx.fill(); };
+  const heading = t => { need(120); y += 26; ctx.fillStyle = INK; ctx.fillRect(M, y, CW, 6); ctx.font = font(800, 32); ctx.fillText(t, M, y + 46); y += 70; };
+
+  newPage();
+  // red band with totals
+  const bh = 330; ctx.fillStyle = RED; rrect(M, y, CW, bh, 22);
+  ctx.fillStyle = '#ffffff'; ctx.font = font(800, 60); ctx.fillText('Expenses', M + 36, y + 82);
+  ctx.font = font(600, 24); ctx.fillText(fit(period + (all.length ? ` · ${dlong(all[0].date)} to ${dlong(all[all.length - 1].date)}` : ''), CW - 72), M + 36, y + 124);
+  ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(M + 36, y + 148, CW - 72, 2);
+  const tots = [['Spent', money(tot)], ['On credit cards', money(sum(sp.filter(v => isCard(v.pay))))], ['From bank and UPI', money(sum(sp.filter(v => isBank(v.pay))))],
+    ['Card bills paid', money(sum(all.filter(v => v.kind === 'bill')))], ['Cashback gained', money(sum(all.filter(v => v.kind === 'cash')))], ['Entries', String(all.length)]];
+  const colW = (CW - 72) / 3;
+  tots.forEach(([l, v], i) => { const x = M + 36 + (i % 3) * colW, yy = y + 190 + Math.floor(i / 3) * 78;
+    ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = font(600, 19); ctx.fillText(l, x, yy); ctx.fillStyle = '#ffffff'; ctx.font = font(800, 32); ctx.fillText(fit(v, colW - 12), x, yy + 38); });
+  y += bh + 10;
+  // by category
   const cats = {}; for (const v of sp) cats[v.cat] = (cats[v.cat] || 0) + v.amt;
-  const cr = Object.entries(cats).sort((a, b) => b[1] - a[1]), max = cr.length ? cr[0][1] : 1;
-  let h = `<div class="rp"><div class="rp-band"><h1>Expenses</h1><p>${esc(words.charAt(0).toUpperCase() + words.slice(1))}${all.length ? ` · ${esc(dayLabel(all[0].date))} to ${esc(dayLabel(all[all.length-1].date))}` : ''}</p>`
-    + `<div class="rp-tot">${t('Spent', tot)}${t('On credit cards', sum(sp.filter(v => isCard(v.pay))))}${t('From bank and UPI', sum(sp.filter(v => isBank(v.pay))))}${t('Card bills paid', sum(all.filter(v => v.kind === 'bill')))}${t('Cashback gained', sum(all.filter(v => v.kind === 'cash')))}<div><span>Entries</span><b>${all.length}</b></div></div></div>`;
-  if (cr.length) h += '<h2>By category</h2><table><thead><tr><th>Category</th><th style="width:40%"></th><th class="n">Amount</th><th class="n">Share</th></tr></thead><tbody>'
-    + cr.map(([k, a]) => `<tr><td>${esc(CK[k].n)}</td><td><div class="rpbar" style="width:${Math.max(2, a / max * 100).toFixed(1)}%"></div></td><td class="n">${esc(money(a))}</td><td class="n">${Math.round(a / tot * 100)}%</td></tr>`).join('') + '</tbody></table>';
-  h += '<h2>Entries by day</h2><table><thead><tr><th>What</th><th>Paid with</th><th class="n">Amount</th></tr></thead><tbody>';
+  const cr = Object.entries(cats).sort((a, b) => b[1] - a[1]);
+  if (cr.length) {
+    heading('By category');
+    const max = cr[0][1];
+    for (const [k, a] of cr) {
+      need(48); ctx.fillStyle = INK; ctx.font = font(600, 22); ctx.fillText(fit(CK[k].n, 290), M, y + 30);
+      ctx.fillStyle = k === cr[0][0] || k === 'habit' ? RED : INK; rrect(M + 310, y + 17, Math.max(6, (CW - 310 - 280) * a / max), 14, 7);
+      ctx.fillStyle = INK; ctx.font = font(700, 22); right(money(a), M + CW - 90, y + 30);
+      ctx.fillStyle = MUTE; ctx.font = font(500, 20); right(Math.round(a / tot * 100) + '%', M + CW, y + 30);
+      ctx.fillStyle = LINE; ctx.fillRect(M, y + 46, CW, 1); y += 48;
+    }
+  }
+  // entries by day
+  heading('Entries by day');
   let last = '';
   for (const v of all) {
-    if (v.date !== last) { last = v.date; const ds = sum(all.filter(x => x.date === v.date && x.kind === 'spend')); h += `<tr class="dh"><td colspan="2">${esc(parseD(v.date).toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short', year:'numeric'}))}</td><td class="n">${ds ? esc(money(ds)) + ' spent' : ''}</td></tr>`; }
-    if (v.kind === 'cash') h += `<tr><td>Cashback<div class="m">${esc([v.to === 'card' && isCard(v.card) ? 'credited to card' : 'wallet or points', v.note].filter(Boolean).join(' · '))}</div></td><td>${esc(PK[v.card] ? shortName(v.card) : '')}</td><td class="n">+${esc(money(v.amt))}</td></tr>`;
-    else if (v.kind === 'bill') h += `<tr><td>Paid ${esc(shortName(v.card))} bill<div class="m">${esc(['not spending', v.note].filter(Boolean).join(' · '))}</div></td><td>${esc(PK[v.pay] ? shortName(v.pay) : '')}</td><td class="n">${esc(money(v.amt))}</td></tr>`;
-    else h += `<tr><td>${esc(v.note || v.sub || CK[v.cat].n)}<div class="m">${esc(catName(v))}${v.grp ? ' · split' : ''}</div></td><td>${esc(PK[v.pay] ? shortName(v.pay) : '')}</td><td class="n">${esc(money(v.amt))}</td></tr>`;
+    if (v.date !== last) {
+      last = v.date; need(48 + 64);
+      ctx.fillStyle = '#f5f5f5'; ctx.fillRect(M, y, CW, 46); ctx.fillStyle = RED; ctx.fillRect(M, y + 43, CW, 3);
+      ctx.fillStyle = INK; ctx.font = font(700, 22); ctx.fillText(parseD(v.date).toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short', year:'numeric'}), M + 14, y + 31);
+      const ds = sum(all.filter(x => x.date === v.date && x.kind === 'spend'));
+      if (ds) { ctx.font = font(600, 20); right(money(ds) + ' spent', M + CW - 14, y + 31); }
+      y += 52;
+    }
+    need(64);
+    let title, subl, paid, amt;
+    if (v.kind === 'cash') { title = 'Cashback'; subl = [v.to === 'card' && isCard(v.card) ? 'credited to card' : 'wallet or points', v.note].filter(Boolean).join(' · '); paid = PK[v.card] ? shortName(v.card) : ''; amt = '+' + money(v.amt); }
+    else if (v.kind === 'bill') { title = `Paid ${shortName(v.card)} bill`; subl = ['not spending', v.note].filter(Boolean).join(' · '); paid = PK[v.pay] ? shortName(v.pay) : ''; amt = money(v.amt); }
+    else { title = v.note || v.sub || CK[v.cat].n; subl = catName(v) + (v.grp ? ' · split' : ''); paid = PK[v.pay] ? shortName(v.pay) : ''; amt = money(v.amt); }
+    ctx.fillStyle = INK; ctx.font = font(600, 22); ctx.fillText(fit(title, CW - 480), M, y + 26);
+    ctx.fillStyle = MUTE; ctx.font = font(400, 18); ctx.fillText(fit(subl, CW - 480), M, y + 50);
+    ctx.fillStyle = MUTE; ctx.font = font(500, 20); ctx.fillText(fit(paid, 240), M + CW - 440, y + 26);
+    ctx.fillStyle = v.kind === 'spend' ? INK : MUTE; ctx.font = font(700, 22); right(amt, M + CW, y + 26);
+    ctx.fillStyle = LINE; ctx.fillRect(M, y + 62, CW, 1); y += 64;
   }
-  return h + `</tbody></table><p class="foot">Made with Expenses on ${esc(new Date().toLocaleDateString('en-IN', {day:'numeric', month:'long', year:'numeric'}))}. Card bill payments and cashback aren’t counted as spending.</p></div>`;
+  need(60); ctx.fillStyle = MUTE; ctx.font = font(400, 18);
+  ctx.fillText(`Made with Expenses on ${new Date().toLocaleDateString('en-IN', {day:'numeric', month:'long', year:'numeric'})}. Card bill payments and cashback aren’t counted as spending.`, M, y + 40);
+  finish();
+  return pdfFromJpegs(pages);
 }
-$('xPdf').addEventListener('click', () => {
-  const [f, t, , words] = xPick(), r = csvFor(f, t);
+$('xPdf').addEventListener('click', async () => {
+  const [f, t, name, words] = xPick(), r = csvFor(f, t);
   if (!r.n) { $('xErr').textContent = `Nothing logged in ${words}.`; return; }
-  $('report').innerHTML = reportHTML(f, t, words);
-  if (typeof print !== 'function') { $('xErr').textContent = 'This phone can’t print from here. Use the CSV file instead.'; return; }
-  closeSheets();
-  setTimeout(() => { try { print(); } catch (e) { toast('Couldn’t open the print screen'); } }, 50);
+  let pdf;
+  try { pdf = reportPdf(f, t, words); } catch (err) { console.error(err); $('xErr').textContent = 'Couldn’t make the PDF on this phone. Try the CSV file.'; return; }
+  const pname = name.replace(/\.csv$/, '.pdf');
+  const res = await saveFile(pdf, pname, 'application/pdf');
+  if (res === 'cancelled') return;
+  if (res === 'failed') { $('xErr').textContent = 'Couldn’t save the PDF here. Try the CSV file.'; return; }
+  closeSheets(); toast(savedMsg(res, pname, r.n));
 });
 $('xCopy').addEventListener('click', async () => {
   const [f, t] = xPick(), r = csvFor(f, t);
