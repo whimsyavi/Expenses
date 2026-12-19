@@ -191,7 +191,7 @@ input[type=date].field{width:auto;min-width:150px}
 .mrow select.field{padding:0 8px;font-size:15px}
 .mrow small{grid-column:1/-1;color:var(--mute);font-size:12px;margin-top:-4px}
 
-.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;font-size:15px;z-index:30;width:max-content;max-width:calc(100vw - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;font-size:15px;z-index:30;width:max-content;max-width:calc(100vw - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .toast button{border:0;background:var(--red);color:#fff;border-radius:10px;padding:0 14px;min-height:40px;font-weight:700;flex:none}
 @media(prefers-reduced-motion:no-preference){.toast{animation:up .2s ease-out}@keyframes up{from{opacity:0;transform:translate(-50%,8px)}}}
 .hdl{display:flex;gap:14px;flex-wrap:wrap;justify-content:flex-end}
@@ -205,7 +205,7 @@ input[type=date].field{width:auto;min-width:150px}
 .card .more .s{line-height:1.35}
 .cedit{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 12px}
 .card .d.soon{color:var(--red)}
-.emi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 0;color:var(--ink)}
+.emi{display:block;border-bottom:1px solid var(--line);padding:8px 0;color:var(--ink)}
 .emi b{font-weight:700}
 .emi .v{font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums;font-size:19px;text-align:right;white-space:nowrap}
 .emi .s{font-size:13px;color:var(--mute);grid-column:1}
@@ -250,28 +250,54 @@ input[type=date].field{width:auto;min-width:150px}
 .cdr select.field{padding:0 8px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
 .two label.cap{margin-top:0}
+.tab{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.tab:not(#tab-home){padding-top:max(4px,env(safe-area-inset-top,0px))}
+main.band{max-width:760px;margin:0 auto}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding:4px max(6px,env(safe-area-inset-left,0px)) calc(4px + env(safe-area-inset-bottom,0px))}
+.tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;font-size:11px;font-weight:600;color:var(--mute);padding:0}
+.tabbar svg{width:24px;height:24px}
+.tabbar button[aria-current=page]{color:var(--red)}
+.tabbar button{position:relative}
+.tabbar button.dot::after{content:'';position:absolute;top:8px;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--red)}
+.mlist{border-top:1px solid var(--line)}
+.mlist button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:56px;border:0;border-bottom:1px solid var(--line);background:none;font-weight:600;font-size:16px;text-align:left;color:var(--ink);padding:0 2px}
+.mlist svg{width:18px;height:18px;color:var(--mute)}
+.mh{font-size:15px;color:var(--mute);margin:26px 0 8px;font-weight:700}
+#homeBud{margin-top:18px}
+button.day{width:100%;border:0;border-bottom:1px solid var(--line);background:none;align-items:center;text-align:left;min-height:44px;color:var(--mute)}
+button.day .dl{display:flex;align-items:center;gap:6px}
+button.day svg{width:16px;height:16px;transition:transform .15s}
+button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
+.emi .ehd{display:grid;grid-template-columns:minmax(0,1fr) auto 22px;gap:10px;align-items:center;width:100%;min-height:44px;border:0;background:none;padding:0;text-align:left;color:var(--ink)}
+.emi .ehd svg{width:20px;height:20px;transition:transform .15s}
+.emi .ehd[aria-expanded=true] svg{transform:rotate(180deg)}
+.emi .ehd small{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.emi .emore{margin-top:6px}
+.emi .emore .s{display:block;font-size:13px;color:var(--mute)}
+.emi .emore .link{min-height:36px;font-size:14px}
+.emi .track{height:6px;margin:6px 0 4px}
 </style>
 </head>
 <body>
+<div class="tab" id="tab-home">
 <header class="hero band">
   <div class="top">
     <h1>Expenses</h1>
     <div class="sync" role="status"><i></i><span id="syncTxt">Saved on this phone</span></div>
   </div>
   <div class="today">
-    <span class="lbl" id="todayLbl">Today</span>
-    <b class="big num" id="tToday"><small>₹</small>0</b>
+    <span class="lbl" id="todayLbl">Spent this month</span>
+    <b class="big num" id="sMonth"><small>₹</small>0</b>
   </div>
   <div class="stats">
-    <div><span>Spent this month</span><b class="num" id="sMonth">₹0</b></div>
+    <div><span>Spent today</span><b class="num" id="tToday">₹0</b></div>
     <div><span>On credit cards</span><b class="num" id="sCard">₹0</b></div>
     <div><span>From bank and UPI</span><b class="num" id="sBank">₹0</b></div>
   </div>
 </header>
-
-<main class="cols">
-  <div class="band">
+<main class="band">
     <div id="banners" role="status"></div>
+    <div class="bud none" id="homeBud"></div>
     <section aria-labelledby="addHead">
       <div class="hd"><h2 id="addHead">New entry</h2><button class="link" type="button" id="howBtn">How cards work</button></div>
       <div class="how" id="setup" hidden>
@@ -327,10 +353,20 @@ input[type=date].field{width:auto;min-width:150px}
       </form>
     </section>
 
+    <section aria-labelledby="rHead">
+      <div class="hd"><h2 id="rHead">Recent</h2><button class="link" type="button" data-go="history">See all</button></div>
+      <div id="recent"></div>
+    </section>
+</main>
+</div>
+
+<div class="tab" id="tab-cards" hidden>
+<main class="band">
     <section aria-labelledby="cHead">
       <div class="hd"><h2 id="cHead">Card balances</h2><button class="link" type="button" id="cEdit" aria-expanded="false" aria-controls="cEditRow">Edit</button></div>
       <div class="cedit" id="cEditRow" hidden><button class="ghost" type="button" id="cdBtn">Bill dates</button><button class="ghost" type="button" id="obBtn">Starting balances</button></div>
       <div class="owe"><b class="mtot num" id="oweTotal"><small>₹</small>0</b><span>owed on your cards</span></div>
+      <p class="hint" id="cbLine" style="margin:6px 0 0" hidden></p>
       <div class="cards" id="cards"></div>
     </section>
 
@@ -338,14 +374,20 @@ input[type=date].field{width:auto;min-width:150px}
       <div class="hd"><h2 id="gHead">Spend offers</h2><button class="link" type="button" id="gAdd">Add offer</button></div>
       <div id="goals"></div>
     </section>
+</main>
+</div>
 
+<div class="tab" id="tab-emis" hidden>
+<main class="band">
     <section aria-labelledby="emiHead">
       <div class="hd"><h2 id="emiHead">EMIs</h2><button class="link" type="button" id="emiAdd">Add EMI</button></div>
       <div id="emis"></div>
     </section>
-  </div>
+</main>
+</div>
 
-  <div class="band">
+<div class="tab" id="tab-history" hidden>
+<main class="band">
     <section aria-labelledby="mHead">
       <div class="hd">
         <h2 id="mHead">This month</h2>
@@ -370,18 +412,39 @@ input[type=date].field{width:auto;min-width:150px}
       </div>
       <div class="chipline" id="filt" hidden><span id="filtTxt"></span><button type="button" id="clr">Show all</button></div>
       <div id="list"></div>
-      <div class="foot">
-        <span id="where"></span>
-        <div class="btns">
-          <button class="ghost" id="backup" type="button">Back up</button>
-          <button class="ghost" type="button" data-import>Restore or import</button>
-          <button class="ghost" type="button" data-methods>Ways you pay</button>
-          <button class="ghost" id="copy" type="button">Copy month as CSV</button>
-        </div>
-      </div>
     </section>
-  </div>
 </main>
+</div>
+
+<div class="tab" id="tab-more" hidden>
+<main class="band">
+    <section aria-labelledby="moreHead">
+      <div class="hd"><h2 id="moreHead">More</h2></div>
+      <div class="mlist">
+        <button type="button" data-methods><span>Ways you pay</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button type="button" data-budget><span>Budget limits</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button type="button" data-act="cd"><span>Card bill dates</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button type="button" data-act="ob"><span>Card starting balances</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button type="button" data-act="how"><span>How cards work</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <h3 class="mh">Your data</h3>
+      <div class="mlist">
+        <button type="button" id="backup"><span>Back up</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button type="button" data-import><span>Restore or import</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button type="button" id="copy"><span id="copyTxt">Copy month as CSV</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <p class="hint" id="where"></p>
+    </section>
+</main>
+</div>
+
+<nav class="tabbar" aria-label="Sections">
+  <button type="button" data-go="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg><span>Home</span></button>
+  <button type="button" data-go="cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5h18v11H3zM3 10h18M6.5 14.5h4"/></svg><span>Cards</span></button>
+  <button type="button" data-go="emis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3M8 17h6"/></svg><span>EMIs</span></button>
+  <button type="button" data-go="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3.5 4v4h4"/></svg><span>History</span></button>
+  <button type="button" data-go="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>More</span></button>
+</nav>
 
 <div class="shade" id="shade" hidden>
   <form class="sheet" id="edit" role="dialog" aria-modal="true" aria-labelledby="eHead" autocomplete="off" novalidate>
@@ -815,6 +878,47 @@ function goalNote(before, spends) {
 const goalSnap = spends => { const t = today0(), o = {}; for (const g of store.goals) o[g.id] = goalSpent(g, periodOf(t, g.period), spends); return o; };
 const spendsNow = () => view().filter(v => v.kind === 'spend');
 
+function budFill(el, ym, mon) {
+  const B = store.budget, cl = CATS.filter(c => B.cats[c.k]), past = ym < ymOf(todayStr());
+  if (!B.month && !cl.length) { el.className = 'bud none'; el.innerHTML = '<button class="link" type="button" data-budget>Set a monthly budget</button>'; return; }
+  const lim = (name, spent, L) => {
+    const st = limState(spent, L), w = Math.min(100, spent / L * 100);
+    const right = st === 'over' ? `<b>${esc(overTxt(spent, L))}</b><em>${esc(money(spent))} of ${esc(money(L))}</em>` : `<b>${esc(money(L - spent))} ${past ? 'under' : 'left'}</b><em>of ${esc(money(L))}</em>`;
+    const note = st === 'over' ? `Over the limit by ${overPct(spent, L)}` : st === 'near' ? `Close to the limit: ${Math.round(spent / L * 100)}% used` : '';
+    return `<div class="lim ${st}"><div class="t"><span>${esc(name)}</span><span>${right}</span></div><div class="track"><div class="fill" style="width:${(spent ? Math.max(2, w) : 0).toFixed(1)}%"></div></div>${note ? `<p class="st">${esc(note)}</p>` : ''}</div>`;
+  };
+  el.className = 'bud';
+  el.innerHTML = `<div class="bh"><b>Budget for ${esc(monthName(ym).split(' ')[0])}</b><button class="link" type="button" data-budget>Change</button></div>`
+    + (B.month ? lim('All spending', sum(mon), B.month) : '')
+    + cl.map(c => lim(c.n, sum(mon.filter(v => v.cat === c.k)), B.cats[c.k])).join('');
+}
+/* one history row */
+function itemHTML(v) {
+  if (v.kind === 'cash') {
+    const where = v.to === 'card' && isCard(v.card) ? 'credited to card' : 'to wallet or points';
+    return `<button type="button" class="item cash" data-id="${esc(v.id)}"><span class="ico">${icon('cash')}</span><span class="w"><b>Cashback${PK[v.card] ? ' · ' + esc(shortName(v.card)) : ''}</b><span>${esc([where, v.note, 'not spending'].filter(Boolean).join(' · '))}</span></span><span class="a">+${esc(money(v.amt))}</span></button>`;
+  }
+  if (v.kind === 'bill') return `<button type="button" class="item bill" data-id="${esc(v.id)}"><span class="ico">${icon('card')}</span><span class="w"><b>Paid ${esc(shortName(v.card))} bill</b><span>${esc([PK[v.pay] ? 'from ' + shortName(v.pay) : '', v.note, 'not spending'].filter(Boolean).join(' · '))}</span></span><span class="a">${esc(money(v.amt))}</span></button>`;
+  const title = esc(v.note || v.sub || CK[v.cat].n);
+  const subl = [v.note ? catName(v) : v.sub ? CK[v.cat].n : '', v.grp ? 'split' : '', shortName(v.pay)].filter(Boolean).join(' · ');
+  return `<button type="button" class="item" data-id="${esc(v.id)}"><span class="ico">${icon(v.cat)}</span><span class="w"><b>${title}</b><span>${esc(subl)}</span></span><span class="a">${esc(money(v.amt))}</span></button>`;
+}
+/* entries grouped by day; each day folds. Today and yesterday start open, older days start folded */
+const dayOpen = {};
+function daysHTML(list, allOpen) {
+  const y = new Date(); y.setDate(y.getDate() - 1); const ys = ymd(y);
+  const by = new Map(); for (const v of list) { if (!by.has(v.date)) by.set(v.date, []); by.get(v.date).push(v); }
+  let h = '';
+  for (const [d, vs] of by) {
+    const open = allOpen || (dayOpen[d] !== undefined ? dayOpen[d] : d >= ys);
+    const st = sum(vs.filter(v => v.kind === 'spend'));
+    const info = [st ? money(st) + ' spent' : '', `${vs.length} ${vs.length === 1 ? 'entry' : 'entries'}`].filter(Boolean).join(' · ');
+    h += `<button type="button" class="day" data-dt="${d}" aria-expanded="${open}"><span class="dl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>${esc(dayLabel(d))}</span><span>${esc(info)}</span></button>`
+      + `<div class="dayitems"${open ? '' : ' hidden'}>${vs.map(itemHTML).join('')}</div>`;
+  }
+  return h;
+}
+let emiOpen = []; try { const o = JSON.parse(lsGet(LS+'.emiOpen') || '[]'); if (Array.isArray(o)) emiOpen = o.filter(k => typeof k === 'string'); } catch (e) {}
 let openCards = []; try { const o = JSON.parse(lsGet(LS+'.open') || '[]'); if (Array.isArray(o)) openCards = o.filter(k => typeof k === 'string'); } catch (e) {}
 let rows = [];
 function render() {
@@ -825,11 +929,11 @@ function render() {
   $('setup').hidden = PAY.length > 0 || all.length > 0;
 
   // hero
-  const tt = sum(spends.filter(v => v.date === t));
-  $('tToday').innerHTML = bigMoney(tt);
-  { const len = fmt.format(r2(tt)).length + 0.6; $('tToday').style.fontSize = `min(21vw, 128px, calc(86vw / ${(len*0.64).toFixed(2)}))`; }
-  $('todayLbl').textContent = 'Spent today, ' + parseD(t).toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short'});
-  $('sMonth').textContent = money(sum(cur));
+  const tt = sum(spends.filter(v => v.date === t)), mt = sum(cur);
+  $('sMonth').innerHTML = bigMoney(mt);
+  { const len = fmt.format(r2(mt)).length + 0.6; $('sMonth').style.fontSize = `min(21vw, 128px, calc(86vw / ${(len*0.64).toFixed(2)}))`; }
+  $('todayLbl').textContent = 'Spent in ' + parseD(t).toLocaleDateString('en-IN', {month:'long'});
+  $('tToday').textContent = money(tt);
   $('sCard').textContent = money(sum(cur.filter(v => isCard(v.pay))));
   $('sBank').textContent = money(sum(cur.filter(v => isBank(v.pay))));
 
@@ -878,12 +982,15 @@ function render() {
     const es = store.emis.map(e => ({...e, ...emiInfo(e, tD)}));
     const act = es.filter(e => e.left !== 0).sort((a, b) => a.next - b.next), done = es.filter(e => e.left === 0).sort((a, b) => b.end - a.end);
     const row = e => {
-      const cn = shortName(e.card), pctW = e.total ? Math.min(100, e.billed / e.total * 100) : 0;
-      if (e.left === 0) return `<button type="button" class="emi done" data-emi="${esc(e.id)}"><b>${esc(e.n)}</b><span class="v">${esc(money(e.amt))}</span><span class="s w">${esc([cn, `All ${e.total} paid · finished ${mlong(e.end)}`].filter(Boolean).join(' · '))}</span></button>`;
-      const top = [cn, `next ${dshort(e.next)}`].filter(Boolean).join(' · ');
-      const lt = e.total ? `${e.left} left` : 'Total not set';
-      const bot = e.total ? `${e.billed} of ${e.total} paid · ends ${mlong(e.end)} · ${money(e.owed)} to go` : `${e.billed} paid so far. Tap to add the total installments.`;
-      return `<button type="button" class="emi" data-emi="${esc(e.id)}"><b>${esc(e.n)}</b><span class="v">${esc(money(e.amt))}</span><span class="s">${esc(top)}</span><span class="l">${esc(lt)}</span>${e.total ? `<div class="track"><div class="fill" style="width:${pctW.toFixed(1)}%"></div></div>` : ''}<span class="s w">${esc(bot)}</span></button>`;
+      const cn = shortName(e.card), pctW = e.total ? Math.min(100, e.billed / e.total * 100) : 0, open = emiOpen.includes(e.id);
+      const lt = e.left === 0 ? `Finished ${mlong(e.end)}` : e.total ? `${e.left} of ${e.total} left` : 'Total not set';
+      const hd = `<button type="button" class="ehd" data-emi-t="${esc(e.id)}" aria-expanded="${open}"><span><b>${esc(e.n)}</b><small>${esc(lt)}</small></span><span class="v">${esc(money(e.amt))}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
+      let more;
+      if (e.left === 0) more = `<span class="s">${esc([cn, `All ${e.total} paid`].filter(Boolean).join(' · '))}</span>`;
+      else more = (e.total ? `<div class="track"><div class="fill" style="width:${pctW.toFixed(1)}%"></div></div>` : '')
+        + `<span class="s">${esc([cn, `next ${dshort(e.next)}`].filter(Boolean).join(' · '))}</span>`
+        + `<span class="s">${esc(e.total ? `${e.billed} of ${e.total} paid · ends ${mlong(e.end)} · ${money(e.owed)} to go` : `${e.billed} paid so far. Add the total installments to see when it ends.`)}</span>`;
+      return `<div class="emi${e.left === 0 ? ' done' : ''}">${hd}<div class="emore"${open ? '' : ' hidden'}>${more}<button class="link" type="button" data-emi="${esc(e.id)}">Change</button></div></div>`;
     };
     if (!es.length) $('emis').innerHTML = '<p class="hint" style="margin-top:0">No EMIs yet. Add one to see how many installments are left and when it ends. <button class="link" type="button" data-emi-new>Add EMI</button></p>';
     else {
@@ -891,7 +998,7 @@ function render() {
       $('emis').innerHTML = `<div class="owe"><b class="mtot num">${bigMoney(act.reduce((s, e) => s + e.amt, 0))}</b><span>a month · ${act.length} running</span></div>`
         + (act.length ? `<p class="hint" style="margin:4px 0 0">${esc(money(owed))} still to pay${unk ? ', not counting EMIs without a total' : ''}.</p>` : '')
         + '<div class="cards">' + act.map(row).join('') + done.map(row).join('') + '</div>'
-        + '<p class="hint">Installments still come in as card spends from your statements, so this list doesn’t change your spending or card balances. Tap an EMI to change or delete it.</p>';
+        + '<p class="hint">Installments still come in as card spends from your statements, so this list doesn’t change your spending or card balances. Tap an EMI to see more, change or delete it.</p>';
     }
   }
 
@@ -907,24 +1014,8 @@ function render() {
     $('habitAmt').textContent = money(h);
     $('habitSub').textContent = [h && mTotal ? `${Math.round(h/mTotal*100)}% of spending` : '', `${money(hp)} in ${parseD(pm+'-01').toLocaleDateString('en-IN', {month:'long'})}`].filter(Boolean).join(' · ');
   }
-  // budget for the month shown (limits apply to every month; nothing is blocked)
-  { const B = store.budget, cl = CATS.filter(c => B.cats[c.k]);
-    const el = $('bud');
-    if (!B.month && !cl.length) { el.className = 'bud none'; el.innerHTML = '<button class="link" type="button" data-budget>Set a monthly budget</button>'; }
-    else {
-      const past = viewYM < curYM;
-      const lim = (name, spent, L) => {
-        const st = limState(spent, L), w = Math.min(100, spent / L * 100);
-        const right = st === 'over' ? `<b>${esc(overTxt(spent, L))}</b><em>${esc(money(spent))} of ${esc(money(L))}</em>` : `<b>${esc(money(L - spent))} ${past ? 'under' : 'left'}</b><em>of ${esc(money(L))}</em>`;
-        const note = st === 'over' ? `Over the limit by ${overPct(spent, L)}` : st === 'near' ? `Close to the limit: ${Math.round(spent / L * 100)}% used` : '';
-        return `<div class="lim ${st}"><div class="t"><span>${esc(name)}</span><span>${right}</span></div><div class="track"><div class="fill" style="width:${(spent ? Math.max(2, w) : 0).toFixed(1)}%"></div></div>${note ? `<p class="st">${esc(note)}</p>` : ''}</div>`;
-      };
-      el.className = 'bud';
-      el.innerHTML = `<div class="bh"><b>Budget for ${esc(monthName(viewYM).split(' ')[0])}</b><button class="link" type="button" data-budget>Change</button></div>`
-        + (B.month ? lim('All spending', mTotal, B.month) : '')
-        + cl.map(c => lim(c.n, sum(mon.filter(v => v.cat === c.k)), B.cats[c.k])).join('');
-    }
-  }
+  // budget: on Home for this month, under History for the month shown (limits apply to every month; nothing is blocked)
+  budFill($('homeBud'), curYM, cur); budFill($('bud'), viewYM, mon);
   { const cashes = all.filter(v => v.kind === 'cash'), cm = cashes.filter(v => ymOf(v.date) === viewYM), c = sum(cm), pm = shiftYM(viewYM, -1), cp = sum(cashes.filter(v => ymOf(v.date) === pm));
     $('cashBox').hidden = !cashes.length;
     $('cashBox').setAttribute('aria-pressed', !!filter && filter.by === 'cash');
@@ -978,27 +1069,21 @@ function render() {
   $('filt').hidden = !filter;
   if (filter) $('filtTxt').textContent = `Showing ${filter.by === 'cash' ? 'cashback' : filter.by === 'day' ? dayLabel(filter.k) : filter.by === 'cat' ? CK[filter.k].n + (filter.sub !== undefined ? ' · ' + (filter.sub || 'no sub-category') : '') : payName(filter.k === 'none' ? '' : filter.k)} only`;
 
-  const dayTot = {};
-  for (const v of list) if (v.kind === 'spend') dayTot[v.date] = (dayTot[v.date]||0) + v.amt;
-  let html = '', last = '';
-  for (const v of list) {
-    if (v.date !== last) { last = v.date; html += `<div class="day"><span>${esc(dayLabel(v.date))}</span><span>${dayTot[v.date] ? esc(money(dayTot[v.date])) + ' spent' : ''}</span></div>`; }
-    if (v.kind === 'cash') {
-      const where = v.to === 'card' && isCard(v.card) ? 'credited to card' : 'to wallet or points';
-      html += `<button type="button" class="item cash" data-id="${esc(v.id)}"><span class="ico">${icon('cash')}</span><span class="w"><b>Cashback${PK[v.card] ? ' · ' + esc(shortName(v.card)) : ''}</b><span>${esc([where, v.note, 'not spending'].filter(Boolean).join(' · '))}</span></span><span class="a">+${esc(money(v.amt))}</span></button>`;
-    } else if (v.kind === 'bill') {
-      html += `<button type="button" class="item bill" data-id="${esc(v.id)}"><span class="ico">${icon('card')}</span><span class="w"><b>Paid ${esc(shortName(v.card))} bill</b><span>${esc([PK[v.pay] ? 'from ' + shortName(v.pay) : '', v.note, 'not spending'].filter(Boolean).join(' · '))}</span></span><span class="a">${esc(money(v.amt))}</span></button>`;
-    } else {
-      const title = esc(v.note || v.sub || CK[v.cat].n);
-      const subl = [v.note ? catName(v) : v.sub ? CK[v.cat].n : '', v.grp ? 'split' : '', shortName(v.pay)].filter(Boolean).join(' · ');
-      html += `<button type="button" class="item" data-id="${esc(v.id)}"><span class="ico">${icon(v.cat)}</span><span class="w"><b>${title}</b><span>${esc(subl)}</span></span><span class="a">${esc(money(v.amt))}</span></button>`;
-    }
-  }
+  let html = daysHTML(list, !!q || !!filter);
   if (!list.length) html = inView.length ? `<div class="empty"><b>No matches</b>Try another word, or show all.</div>`
     : q ? `<div class="empty"><b>No matches</b>Nothing in any month has that word.</div>`
     : viewYM === curYM ? `<div class="empty"><b>Nothing logged this month yet</b>Type an amount above, pick a category and how you paid, then tap Add expense.</div>`
     : `<div class="empty"><b>Nothing logged in ${esc(monthName(viewYM))}</b>Use the arrows to look at another month.</div>`;
   $('list').innerHTML = html;
+
+  // Home: today and yesterday
+  { const y = new Date(); y.setDate(y.getDate() - 1); const ys = ymd(y);
+    const rec = all.filter(v => v.kind !== 'open' && v.date >= ys && v.date <= t).sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
+    $('recent').innerHTML = rec.length ? daysHTML(rec, false) : '<div class="empty"><b>Nothing logged today or yesterday</b>Entries you add show up here. Older ones are under History.</div>';
+  }
+  { const c = all.filter(v => v.kind === 'cash'), cm = sum(c.filter(v => ymOf(v.date) === curYM));
+    $('cbLine').hidden = !c.length; $('cbLine').textContent = `${money(cm)} cashback gained this month · ${money(sum(c))} in total`; }
+  $('copyTxt').textContent = `Copy ${monthName(viewYM)} as CSV`;
 
   // footer
   const n = Object.keys(store.items).length;
@@ -1006,6 +1091,7 @@ function render() {
   const stale = n > 0 && (!store.lastBackup || Date.now() - store.lastBackup > 30*864e5);
   $('where').innerHTML = 'Entries are saved only on this phone, so deleting the app deletes them. '
     + (lb ? `Last backup ${esc(lb)}.` : 'No backup yet.') + (stale ? ' <span class="warn">Tap Back up and keep the file in Files or iCloud Drive.</span>' : '');
+  document.querySelector('.tabbar [data-go=more]').classList.toggle('dot', stale);
 }
 
 /* ---------- toast ---------- */
@@ -1134,7 +1220,7 @@ $('cards').addEventListener('click', e => {
   if (t) { const k = t.dataset.toggle; openCards = openCards.includes(k) ? openCards.filter(x => x !== k) : [...openCards, k]; lsSet(LS+'.open', JSON.stringify(openCards)); render(); return; }
   const b = e.target.closest('[data-card]'); if (!b) return;
   billCard = b.dataset.card; mark($('bills'), 'card', billCard); lsSet(LS+'.card', billCard);
-  setMode('bill');
+  setMode('bill'); go('home');
   const owe = balances(view())[billCard].owe;
   $('amt').value = owe > 0 ? String(r2(owe)) : '';
   $('addHead').scrollIntoView({block:'start', behavior:smooth()});
@@ -1169,7 +1255,27 @@ $('cashBox').addEventListener('click', () => {
   if (!on) $('lHead').scrollIntoView({block:'start', behavior:smooth()});
 });
 $('q').addEventListener('input', render);
-$('list').addEventListener('click', e => { const b = e.target.closest('.item'); if (b) openEdit(b.dataset.id); });
+for (const id of ['list', 'recent']) $(id).addEventListener('click', e => {
+  const d = e.target.closest('[data-dt]');
+  if (d) { const k = d.dataset.dt, open = d.getAttribute('aria-expanded') !== 'true'; dayOpen[k] = open; d.setAttribute('aria-expanded', open); d.nextElementSibling.hidden = !open; return; }
+  const b = e.target.closest('.item'); if (b) openEdit(b.dataset.id);
+});
+
+/* ---------- tabs ---------- */
+let tab = 'home';
+function go(t) {
+  tab = t;
+  for (const el of document.querySelectorAll('.tab')) el.hidden = el.id !== 'tab-' + t;
+  for (const b of document.querySelectorAll('.tabbar [data-go]')) { if (b.dataset.go === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
+  scrollTo(0, 0);
+}
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if (g) { if (g.dataset.go === 'history' && g.closest('section')) { viewYM = ymOf(todayStr()); filter = null; render(); } go(g.dataset.go); return; }
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  if (a.dataset.act === 'cd') $('cdBtn').click();
+  else if (a.dataset.act === 'ob') $('obBtn').click();
+  else if (a.dataset.act === 'how') { go('home'); $('how').hidden = false; $('addHead').scrollIntoView({block:'start', behavior:smooth()}); }
+});
 
 /* ---------- sheets ---------- */
 const openSheet = id => { $(id).hidden = false; const x = $(id).querySelector('.x'); if (x) x.focus(); };
@@ -1294,7 +1400,11 @@ function openEmi(id) {
   openSheet('emiShade');
 }
 $('emiAdd').addEventListener('click', () => openEmi(null));
-$('emis').addEventListener('click', e => { const b = e.target.closest('[data-emi]'); if (b) openEmi(b.dataset.emi); });
+$('emis').addEventListener('click', e => {
+  const t = e.target.closest('[data-emi-t]');
+  if (t) { const k = t.dataset.emiT; emiOpen = emiOpen.includes(k) ? emiOpen.filter(x => x !== k) : [...emiOpen, k]; lsSet(LS+'.emiOpen', JSON.stringify(emiOpen)); render(); return; }
+  const b = e.target.closest('[data-emi]'); if (b) openEmi(b.dataset.emi);
+});
 $('emiCard').addEventListener('change', () => { if (emiEditing) return; const d = (store.cardDays[$('emiCard').value] || {}).bill; if (d) $('emiDay').value = String(d); });
 $('emiForm').addEventListener('submit', ev => {
   ev.preventDefault();
