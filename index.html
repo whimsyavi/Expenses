@@ -92,6 +92,13 @@ textarea.field{height:110px;padding:10px 12px;resize:vertical;font-size:14px}
 input[type=date].field{width:auto;min-width:150px}
 .go{display:block;width:100%;height:54px;margin-top:12px;border:0;border-radius:12px;background:var(--red);color:var(--on-red);font-size:18px;font-weight:700;font-stretch:112%}
 .go.dark{background:var(--ink);color:var(--bg)}
+.back{display:flex;width:max-content;align-items:center;gap:4px;min-height:44px;margin:calc(8px + env(safe-area-inset-top,0px)) max(16px,5vw) 0;padding:0 12px 0 6px;border:1.5px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font-size:15px;font-weight:600;position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:5}
+.back svg{width:20px;height:20px}
+.ptr{position:fixed;left:50%;top:calc(6px + env(safe-area-inset-top,0px));z-index:30;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;opacity:0;transform:translateY(-60px);pointer-events:none;transition:opacity .15s}
+.ptr svg{width:22px;height:22px}
+.ptr.spin svg{animation:ptrspin .8s linear infinite}
+@keyframes ptrspin{to{transform:rotate(360deg)}}
+.cancel{display:block;width:100%;height:48px;margin-top:10px;border:1.5px solid var(--line);border-radius:12px;background:none;color:var(--ink);font-size:16px;font-weight:600}
 .err{color:var(--red);font-size:14px;min-height:20px;margin:6px 0 0}
 .ghost{border:1.5px solid var(--line);background:none;border-radius:999px;padding:0 16px;min-height:44px;font-weight:600;color:var(--ink)}
 .link{border:0;background:none;padding:0;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
@@ -179,7 +186,7 @@ input[type=date].field{width:auto;min-width:150px}
 .shade{position:fixed;inset:0;background:var(--shade);display:flex;align-items:flex-end;justify-content:center;z-index:20}
 .sheet{background:var(--bg);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:20px max(16px,5vw) calc(20px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow:auto}
 @media(min-width:600px){.shade{align-items:center}.sheet{border-radius:20px;padding:24px 28px}}
-.sheet .hd{margin-bottom:12px}
+.sheet .hd{margin-bottom:12px;position:sticky;top:-20px;z-index:2;background:var(--bg);padding-top:4px}
 .acts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-top:12px}
 .acts .go{margin:0}
 .del{height:54px;border-radius:12px;border:1.5px solid var(--line);background:none;padding:0 18px;font-weight:700;color:var(--red)}
@@ -351,6 +358,7 @@ button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
         </div>
         <p class="err" id="err" role="alert"></p>
         <button class="go" id="addBtn" type="submit">Add expense</button>
+        <button class="cancel" id="cancelBtn" type="button" hidden>Cancel</button>
         <p class="hint" id="refundHint" hidden>A refund lowers your spending in the category you pick, for the month it came back. If it came back to a card, it also lowers what you owe on that card. It isn’t counted as income.</p>
         <p class="hint" id="cashHint" hidden>Cashback isn’t counted as spending. If it’s credited to your card bill, it lowers what you owe on that card. Rewards that go to a wallet or as points are only counted as cashback gained.</p>
         <p class="hint" id="billHint" hidden>This lowers what you owe on the card. It isn’t counted as spending, because each purchase was already added on the day you swiped.</p>
@@ -468,6 +476,7 @@ button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
     </div>
     <p class="err" id="eErr" role="alert"></p>
     <div class="acts"><button class="del" type="button" id="eDel">Delete</button><button class="go" type="submit">Save changes</button></div>
+    <button class="cancel" type="button" data-close>Cancel</button>
   </form>
 </div>
 
@@ -478,6 +487,7 @@ button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
     <div id="obRows"></div>
     <p class="err" id="obErr" role="alert"></p>
     <button class="go dark" type="submit">Save balances</button>
+    <button class="cancel" type="button" data-close>Cancel</button>
   </form>
 </div>
 
@@ -489,6 +499,7 @@ button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
     <button class="ghost" type="button" id="mAdd" style="margin-top:8px">Add another</button>
     <p class="err" id="mErr" role="alert"></p>
     <button class="go dark" type="submit">Save</button>
+    <button class="cancel" type="button" data-close>Cancel</button>
   </form>
 </div>
 
@@ -502,6 +513,7 @@ button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
     <textarea class="field" id="iText" placeholder="Paste copied entries"></textarea>
     <p class="err" id="iErr" role="alert"></p>
     <button class="go dark" type="submit">Import</button>
+    <button class="cancel" type="button" data-close>Cancel</button>
   </form>
 </div>
 
@@ -511,6 +523,7 @@ button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
     <p class="hint" style="margin:0 0 8px">The day of the month each card’s bill (statement) is made, and the day payment is due. Your card statement shows both.</p>
     <div id="cdRows"></div>
     <button class="go dark" type="submit">Save dates</button>
+    <button class="cancel" type="button" data-close>Cancel</button>
   </form>
 </div>
 
@@ -529,6 +542,7 @@ button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
     <p class="hint">Billed so far counts installments already on your card bills, including this month’s if it’s already shown. Leave the total empty if you don’t know it yet.</p>
     <p class="err" id="emiErr" role="alert"></p>
     <div class="acts"><button class="del" type="button" id="emiDel">Delete</button><button class="go dark" type="submit">Save EMI</button></div>
+    <button class="cancel" type="button" data-close>Cancel</button>
   </form>
 </div>
 
@@ -547,6 +561,7 @@ button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
     <p class="hint">Banks often don’t count EMIs, fees, GST or fuel. Check your card’s terms and pick what to leave out.</p>
     <p class="err" id="gErr" role="alert"></p>
     <div class="acts"><button class="del" type="button" id="gDel">Delete</button><button class="go dark" type="submit">Save offer</button></div>
+    <button class="cancel" type="button" data-close>Cancel</button>
   </form>
 </div>
 
@@ -567,6 +582,7 @@ button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
     <div class="two" style="margin-top:4px"><button class="go" type="button" id="xPdf" style="margin:0">PDF report</button><button class="go dark" type="submit" style="margin:0">CSV file</button></div>
     <p class="hint">Both open your phone’s share screen. Tap Save to Files, or send the file to an app. The PDF is a report to read; the CSV is plain data for a spreadsheet.</p>
     <button class="link" type="button" id="xCopy">Copy the CSV instead</button>
+    <button class="cancel" type="button" data-close>Cancel</button>
   </form>
 </div>
 
@@ -579,9 +595,11 @@ button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
     <div id="bRows"></div>
     <p class="err" id="bErr" role="alert"></p>
     <button class="go dark" type="submit">Save budget</button>
+    <button class="cancel" type="button" data-close>Cancel</button>
   </form>
 </div>
 
+<div class="ptr" id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></div>
 <div class="toast" id="toast" role="status" hidden><span id="toastTxt"></span><button type="button" id="toastBtn">Undo</button></div>
 
 <script>
@@ -1155,7 +1173,23 @@ function setMode(m) {
   $('addBtn').classList.toggle('dark', m !== 'spend');
   $('amtLbl').textContent = m === 'spend' ? 'Amount in rupees' : m === 'bill' ? 'Bill amount paid' : m === 'cash' ? 'Cashback amount' : 'Refund amount';
   $('err').textContent = '';
+  if ($('cancelBtn')) syncCancel();
 }
+function formDirty() { return entryMode !== 'spend' || splitOn || $('amt').value.trim() !== '' || $('note').value.trim() !== '' || ($('date').value && $('date').value !== todayStr()); }
+function syncCancel() { $('cancelBtn').hidden = !formDirty(); }
+function clearForm() {
+  if (splitOn) setSplit(false);
+  $('amt').value = ''; $('note').value = ''; $('date').value = todayStr(); $('err').textContent = '';
+  $('amt').blur(); $('note').blur();
+  sub = ''; drawSubs($('subs'), cat, sub);
+  setMode('spend');
+  const bk = document.getElementById('backBtn'); if (bk && tab === 'home') bk.click();
+}
+$('cancelBtn').addEventListener('click', clearForm);
+$('add').addEventListener('input', syncCancel);
+$('add').addEventListener('change', syncCancel);
+$('add').addEventListener('click', () => setTimeout(syncCancel, 0));
+$('add').addEventListener('submit', () => setTimeout(syncCancel, 0));
 $('mSpend').addEventListener('click', () => setMode('spend'));
 $('mBill').addEventListener('click', () => setMode('bill'));
 $('mCash').addEventListener('click', () => setMode('cash'));
@@ -1261,7 +1295,7 @@ $('cards').addEventListener('click', e => {
   if (t) { const k = t.dataset.toggle; openCards = openCards.includes(k) ? openCards.filter(x => x !== k) : [...openCards, k]; lsSet(LS+'.open', JSON.stringify(openCards)); render(); return; }
   const b = e.target.closest('[data-card]'); if (!b) return;
   billCard = b.dataset.card; mark($('bills'), 'card', billCard); lsSet(LS+'.card', billCard);
-  setMode('bill'); go('home');
+  setMode('bill'); go('home', 'cards');
   const owe = balances(view())[billCard].owe;
   $('amt').value = owe > 0 ? String(r2(owe)) : '';
   $('addHead').scrollIntoView({block:'start', behavior:smooth()});
@@ -1304,18 +1338,26 @@ for (const id of ['list', 'recent']) $(id).addEventListener('click', e => {
 
 /* ---------- tabs ---------- */
 let tab = 'home';
-function go(t) {
+const TAB_NAMES = {home:'Home', cards:'Cards', emis:'EMIs', history:'History', more:'More'};
+function go(t, back) {
+  const old = document.getElementById('backBtn'); if (old) old.remove();
+  if (back && back !== t && TAB_NAMES[back]) {
+    const b = document.createElement('button'); b.id = 'backBtn'; b.className = 'back'; b.type = 'button';
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back to ' + TAB_NAMES[back];
+    b.addEventListener('click', () => go(back));
+    $('tab-' + t).prepend(b);
+  }
   tab = t;
   for (const el of document.querySelectorAll('.tab')) el.hidden = el.id !== 'tab-' + t;
   for (const b of document.querySelectorAll('.tabbar [data-go]')) { if (b.dataset.go === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
   scrollTo(0, 0);
 }
 document.addEventListener('click', e => {
-  const g = e.target.closest('[data-go]'); if (g) { if (g.dataset.go === 'history' && g.closest('section')) { viewYM = ymOf(todayStr()); filter = null; render(); } go(g.dataset.go); return; }
+  const g = e.target.closest('[data-go]'); if (g) { if (g.dataset.go === 'history' && g.closest('section')) { viewYM = ymOf(todayStr()); filter = null; render(); } go(g.dataset.go, g.closest('.tabbar') ? null : tab); return; }
   const a = e.target.closest('[data-act]'); if (!a) return;
   if (a.dataset.act === 'cd') $('cdBtn').click();
   else if (a.dataset.act === 'ob') $('obBtn').click();
-  else if (a.dataset.act === 'how') { go('home'); $('how').hidden = false; $('addHead').scrollIntoView({block:'start', behavior:smooth()}); }
+  else if (a.dataset.act === 'how') { go('home', tab); $('how').hidden = false; $('addHead').scrollIntoView({block:'start', behavior:smooth()}); }
 });
 
 /* ---------- sheets ---------- */
@@ -1849,6 +1891,28 @@ setInterval(() => { const t = todayStr(); if (t !== lastDay) { const was = lastD
 
 /* other tabs of the app on the same phone */
 addEventListener('storage', e => { if (e.key === LS) { try { const s = JSON.parse(e.newValue || 'null'); if (s && s.items) { store = normStore(s); refreshPay(); fixPicks(); drawAllPays(); render(); } } catch (err) {} } });
+
+/* pull down at the top to refresh (also picks up a new version of the app) */
+{
+  const P = $('ptr'), NEED = 80; let y0 = null, dy = 0, busy = false;
+  const sheetOpen = () => SHADES.some(id => !$(id).hidden);
+  const show = (d, spin) => { const t = Math.min(d, 110); P.style.opacity = Math.min(1, d / NEED); P.style.transform = `translateY(${t * 0.6 - 20}px) rotate(${spin ? 0 : d * 3}deg)`; };
+  addEventListener('touchstart', e => { if (busy || e.touches.length !== 1 || scrollY > 0 || sheetOpen()) { y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; }, {passive:true});
+  addEventListener('touchmove', e => { if (y0 === null) return; dy = e.touches[0].clientY - y0; if (dy <= 0 || scrollY > 0) { P.style.opacity = 0; return; } show(dy); }, {passive:true});
+  addEventListener('touchend', async () => {
+    if (y0 === null) return; y0 = null;
+    if (dy < NEED) { P.style.opacity = 0; P.style.transform = ''; return; }
+    busy = true; P.classList.add('spin'); show(NEED, true);
+    try {
+      const reg = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration();
+      if (reg && navigator.onLine) {
+        const changed = new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, {once:true}));
+        await Promise.race([reg.update().then(() => reg.installing || reg.waiting ? changed : null), new Promise(r => setTimeout(r, 4000))]);
+      }
+    } catch (err) {}
+    location.reload();
+  });
+}
 
 /* offline: cache the app on the phone */
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
