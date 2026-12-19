@@ -454,7 +454,7 @@ button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
       <div class="mlist">
         <button type="button" id="backup"><span>Back up</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         <button type="button" data-import><span>Restore or import</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-        <button type="button" id="copy"><span>Export as CSV</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button type="button" id="copy"><span>Export</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       </div>
       <p class="hint" id="where"></p>
     </section>
@@ -573,7 +573,7 @@ button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
 
 <div class="shade" id="xShade" hidden>
   <form class="sheet" id="xForm" role="dialog" aria-modal="true" aria-labelledby="xHead" autocomplete="off" novalidate>
-    <div class="hd"><h2 id="xHead">Export as CSV</h2><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="hd"><h2 id="xHead">Export</h2><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <p class="hint" style="margin:0 0 10px">Every expense, card bill payment and cashback in the period you pick, as a PDF report or a CSV file for Numbers, Excel or Google Sheets.</p>
     <div class="seg" id="xMode" role="group" aria-label="Export by" style="margin:0 0 14px;display:flex;flex-wrap:wrap"><button type="button" data-x="day" aria-pressed="false">Day</button><button type="button" data-x="month" aria-pressed="true">Month</button><button type="button" data-x="year" aria-pressed="false">Year</button><button type="button" data-x="range" aria-pressed="false">Range</button><button type="button" data-x="all" aria-pressed="false">Everything</button></div>
     <div data-xp="day" hidden><label class="cap" for="xDay">Day</label><input class="field" id="xDay" type="date"></div>
