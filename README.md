@@ -1,4 +1,4 @@
-# Expenses
+# Spendwise
 
 A phone expense tracker in rupees that works offline. Open the page in Safari on iPhone, tap Share, then Add to Home Screen.
 

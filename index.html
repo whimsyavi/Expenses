@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Expenses</title>
+<title>Spendwise</title>
 <meta name="description" content="A phone expense tracker in rupees that works offline and keeps entries on your phone.">
 <meta name="theme-color" content="#e4002b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Expenses">
+<meta name="apple-mobile-web-app-title" content="Spendwise">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -291,7 +291,7 @@ button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
 <div class="tab" id="tab-home">
 <header class="hero band">
   <div class="top">
-    <h1>Expenses</h1>
+    <h1>Spendwise</h1>
     <div class="sync" role="status"><i></i><span id="syncTxt">Saved on this phone</span></div>
   </div>
   <div class="today">
@@ -1794,7 +1794,7 @@ function reportPdf(from, to, words) {
     finish(); pageNo++;
     c = document.createElement('canvas'); c.width = W; c.height = H; ctx = c.getContext('2d');
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H); ctx.textBaseline = 'alphabetic'; y = M;
-    if (pageNo > 1) { ctx.font = font(700, 20); ctx.fillStyle = RED; ctx.fillText('Expenses', M, y + 18); ctx.fillStyle = MUTE; ctx.font = font(500, 20); ctx.fillText(` · ${period}`, M + ctx.measureText('Expenses').width + 2, y + 18); y += 46; }
+    if (pageNo > 1) { ctx.font = font(700, 20); ctx.fillStyle = RED; ctx.fillText('Spendwise', M, y + 18); ctx.fillStyle = MUTE; ctx.font = font(500, 20); ctx.fillText(` · ${period}`, M + ctx.measureText('Spendwise').width + 2, y + 18); y += 46; }
   };
   const need = h => { if (y + h > BOTTOM) newPage(); };
   const fit = (t, w) => { t = String(t); if (ctx.measureText(t).width <= w) return t; while (t.length > 1 && ctx.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; };
@@ -1805,7 +1805,7 @@ function reportPdf(from, to, words) {
   newPage();
   // red band with totals
   const bh = 330; ctx.fillStyle = RED; rrect(M, y, CW, bh, 22);
-  ctx.fillStyle = '#ffffff'; ctx.font = font(800, 60); ctx.fillText('Expenses', M + 36, y + 82);
+  ctx.fillStyle = '#ffffff'; ctx.font = font(800, 60); ctx.fillText('Spendwise', M + 36, y + 82);
   ctx.font = font(600, 24); ctx.fillText(fit(period + (all.length ? ` · ${dlong(all[0].date)} to ${dlong(all[all.length - 1].date)}` : ''), CW - 72), M + 36, y + 124);
   ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(M + 36, y + 148, CW - 72, 2);
   const tots = [['Spent', money(tot)], ['On credit cards', money(sum(sp.filter(v => isCard(v.pay))))], ['From bank and UPI', money(sum(sp.filter(v => isBank(v.pay))))],
