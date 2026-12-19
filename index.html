@@ -195,7 +195,15 @@ input[type=date].field{width:auto;min-width:150px}
 .toast button{border:0;background:var(--red);color:#fff;border-radius:10px;padding:0 14px;min-height:40px;font-weight:700;flex:none}
 @media(prefers-reduced-motion:no-preference){.toast{animation:up .2s ease-out}@keyframes up{from{opacity:0;transform:translate(-50%,8px)}}}
 .hdl{display:flex;gap:14px;flex-wrap:wrap;justify-content:flex-end}
-.card .d{grid-column:1/-1;font-size:13px;font-weight:600}
+.card{display:block;padding:10px 0}
+.card .ch{display:grid;grid-template-columns:minmax(0,1fr) auto 22px;gap:10px;align-items:center;width:100%;min-height:44px;border:0;background:none;padding:0;text-align:left;color:var(--ink)}
+.card .ch svg{width:20px;height:20px;transition:transform .15s}
+.card .ch[aria-expanded=true] svg{transform:rotate(180deg)}
+.card .d{display:block;font-size:13px;font-weight:600;margin-top:-2px}
+.card .more{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
+.card .more>span{display:flex;flex-direction:column;gap:2px}
+.card .more .s{line-height:1.35}
+.cedit{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 12px}
 .card .d.soon{color:var(--red)}
 .emi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 0;color:var(--ink)}
 .emi b{font-weight:700}
@@ -320,7 +328,8 @@ input[type=date].field{width:auto;min-width:150px}
     </section>
 
     <section aria-labelledby="cHead">
-      <div class="hd"><h2 id="cHead">Card balances</h2><div class="hdl"><button class="link" type="button" id="cdBtn">Bill dates</button><button class="link" type="button" id="obBtn">Starting balances</button></div></div>
+      <div class="hd"><h2 id="cHead">Card balances</h2><button class="link" type="button" id="cEdit" aria-expanded="false" aria-controls="cEditRow">Edit</button></div>
+      <div class="cedit" id="cEditRow" hidden><button class="ghost" type="button" id="cdBtn">Bill dates</button><button class="ghost" type="button" id="obBtn">Starting balances</button></div>
       <div class="owe"><b class="mtot num" id="oweTotal"><small>₹</small>0</b><span>owed on your cards</span></div>
       <div class="cards" id="cards"></div>
     </section>
@@ -806,6 +815,7 @@ function goalNote(before, spends) {
 const goalSnap = spends => { const t = today0(), o = {}; for (const g of store.goals) o[g.id] = goalSpent(g, periodOf(t, g.period), spends); return o; };
 const spendsNow = () => view().filter(v => v.kind === 'spend');
 
+let openCards = []; try { const o = JSON.parse(lsGet(LS+'.open') || '[]'); if (Array.isArray(o)) openCards = o.filter(k => typeof k === 'string'); } catch (e) {}
 let rows = [];
 function render() {
   drawMainCats();
@@ -831,8 +841,11 @@ function render() {
     const x = bal[c.k];
     const subl = [x.spent ? `${money(x.spent)} spent this month` : '', x.paid ? `${money(x.paid)} paid this month` : '', x.cash ? `${money(x.cash)} cashback this month` : ''].filter(Boolean).join(' · ') || (x.open ? 'Includes starting balance' : 'Nothing spent this month');
     const val = x.owe < 0 ? `${money(-x.owe)} in credit` : money(x.owe);
-    const due = dueLine(c.k, all, x.owe);
-    return `<div class="card"><b>${esc(c.n)}</b><span class="v">${esc(val)}</span><span class="s">${esc(subl)}</span><button type="button" class="p" data-card="${esc(c.k)}" ${x.owe > 0 ? '' : 'disabled'}>Pay bill</button>${due.txt ? `<span class="d${due.soon ? ' soon' : ''}">${esc(due.txt)}</span>` : ''}</div>`;
+    const due = dueLine(c.k, all, x.owe), open = openCards.includes(c.k);
+    const sb = x.open ? `Starting balance ${money(x.open.amt)}` : 'No starting balance set';
+    return `<div class="card"><button type="button" class="ch" data-toggle="${esc(c.k)}" aria-expanded="${open}"><b>${esc(c.n)}</b><span class="v">${esc(val)}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
+      + (due.txt ? `<span class="d${due.soon ? ' soon' : ''}">${esc(due.txt)}</span>` : '')
+      + `<div class="more"${open ? '' : ' hidden'}><span><span class="s">${esc(subl)}</span><span class="s">${esc(sb)}</span></span><button type="button" class="p" data-card="${esc(c.k)}" ${x.owe > 0 ? '' : 'disabled'}>Pay bill</button></div></div>`;
   }).join('') : `<p class="hint">Add your credit cards under Ways you pay to see what you owe on each. <button class="link" type="button" data-methods>Add them</button></p>`;
 
   // spend offers and reward banners
@@ -1115,7 +1128,10 @@ $('add').addEventListener('submit', e => {
   if (item.kind === 'spend') toast(`Added ${money(amt)} · ${catName(item)}${PK[item.pay] ? ' · ' + shortName(item.pay) : ''}${budgetWarn(view().filter(v => v.kind === 'spend'), ymOf(date), [item.cat])}${goalNote(gBefore, spendsNow())}`, () => put(item.id, null));
   else { toast(`Recorded ${money(amt)} paid to ${shortName(billCard)}`, () => put(item.id, null)); setMode('spend'); }
 });
+$('cEdit').addEventListener('click', () => { const on = $('cEditRow').hidden; $('cEditRow').hidden = !on; $('cEdit').setAttribute('aria-expanded', on); $('cEdit').textContent = on ? 'Done' : 'Edit'; });
 $('cards').addEventListener('click', e => {
+  const t = e.target.closest('[data-toggle]');
+  if (t) { const k = t.dataset.toggle; openCards = openCards.includes(k) ? openCards.filter(x => x !== k) : [...openCards, k]; lsSet(LS+'.open', JSON.stringify(openCards)); render(); return; }
   const b = e.target.closest('[data-card]'); if (!b) return;
   billCard = b.dataset.card; mark($('bills'), 'card', billCard); lsSet(LS+'.card', billCard);
   setMode('bill');
