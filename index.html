@@ -53,7 +53,7 @@ section{padding-top:28px;padding-bottom:12px}
 .how .acts2{display:flex;justify-content:flex-end;gap:8px;margin-top:10px;flex-wrap:wrap}
 
 .modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:18px}
-.modes button{min-height:52px;border-radius:12px;border:2px solid var(--ink);background:none;font-weight:700;font-size:14px;font-stretch:112%;line-height:1.15;padding:4px 4px}
+.modes button{height:48px;border-radius:12px;border:2px solid var(--ink);background:none;font-weight:700;font-size:14px;line-height:1;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .modes button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .hint{font-size:14px;color:var(--mute);margin:10px 0 0;line-height:1.4}
 
@@ -314,14 +314,14 @@ button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
         <h3>Log a card purchase once</h3>
         <ol>
           <li>When you swipe a card, add an expense that day and pick the card. It counts as spending right away.</li>
-          <li>When you pay the card bill 40 to 45 days later, tap Pay card bill. It lowers what you owe on that card and is not counted as spending again.</li>
+          <li>When you pay the card bill 40 to 45 days later, tap Pay bill. It lowers what you owe on that card and is not counted as spending again.</li>
           <li>Already owe something on a card today? Set its starting balance once under Card balances.</li>
         </ol>
         <div class="acts2"><button class="ghost" type="button" id="howOk">Got it</button></div>
       </div>
       <div class="modes" role="group" aria-label="Entry type">
-        <button type="button" id="mSpend" aria-pressed="true">Add expense</button>
-        <button type="button" id="mBill" aria-pressed="false">Pay card bill</button>
+        <button type="button" id="mSpend" aria-pressed="true">Expense</button>
+        <button type="button" id="mBill" aria-pressed="false" aria-label="Pay card bill">Pay bill</button>
         <button type="button" id="mCash" aria-pressed="false">Cashback</button>
         <button type="button" id="mRefund" aria-pressed="false">Refund</button>
       </div>
