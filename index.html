@@ -52,8 +52,8 @@ section{padding-top:28px;padding-bottom:12px}
 .how ol{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px;line-height:1.4}
 .how .acts2{display:flex;justify-content:flex-end;gap:8px;margin-top:10px;flex-wrap:wrap}
 
-.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:18px}
-.modes button{min-height:52px;border-radius:12px;border:2px solid var(--ink);background:none;font-weight:700;font-size:15px;font-stretch:112%;line-height:1.15;padding:4px 6px}
+.modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:18px}
+.modes button{min-height:52px;border-radius:12px;border:2px solid var(--ink);background:none;font-weight:700;font-size:14px;font-stretch:112%;line-height:1.15;padding:4px 4px}
 .modes button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .hint{font-size:14px;color:var(--mute);margin:10px 0 0;line-height:1.4}
 
@@ -123,6 +123,7 @@ input[type=date].field{width:auto;min-width:150px}
 .habit.cb{border-color:var(--ink)}
 .habit.cb .num{color:var(--ink)}
 .item.cash .ico{background:none;border:1.5px solid var(--ink)}
+.item.refund .a{color:var(--mute)}
 .seg{display:inline-flex;background:var(--chip);border-radius:999px;padding:3px;margin-top:14px}
 .seg button{border:0;background:none;border-radius:999px;min-height:38px;padding:0 12px;font-weight:600;font-size:14px}
 .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}
@@ -322,6 +323,7 @@ button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
         <button type="button" id="mSpend" aria-pressed="true">Add expense</button>
         <button type="button" id="mBill" aria-pressed="false">Pay card bill</button>
         <button type="button" id="mCash" aria-pressed="false">Cashback</button>
+        <button type="button" id="mRefund" aria-pressed="false">Refund</button>
       </div>
       <form id="add" autocomplete="off" novalidate>
         <label class="cap" for="amt" id="amtLbl">Amount in rupees</label>
@@ -349,6 +351,7 @@ button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
         </div>
         <p class="err" id="err" role="alert"></p>
         <button class="go" id="addBtn" type="submit">Add expense</button>
+        <p class="hint" id="refundHint" hidden>A refund lowers your spending in the category you pick, for the month it came back. If it came back to a card, it also lowers what you owe on that card. It isn’t counted as income.</p>
         <p class="hint" id="cashHint" hidden>Cashback isn’t counted as spending. If it’s credited to your card bill, it lowers what you owe on that card. Rewards that go to a wallet or as points are only counted as cashback gained.</p>
         <p class="hint" id="billHint" hidden>This lowers what you owe on the card. It isn’t counted as spending, because each purchase was already added on the day you swiped.</p>
       </form>
@@ -695,17 +698,18 @@ const payName = k => PK[k] ? PK[k].n : (k ? 'Removed' : 'Not set');
 
 const isCashNote = n => /^\s*cash\s*back/i.test(String(n || ''));
 function clean(v) {
-  let kind = v.kind === 'bill' || v.kind === 'open' || v.kind === 'cash' ? v.kind : 'spend';
+  let kind = v.kind === 'bill' || v.kind === 'open' || v.kind === 'cash' || v.kind === 'refund' ? v.kind : 'spend';
   if (kind === 'bill' && isCashNote(v.note)) kind = 'cash'; // cashback that came in as a card credit
   const o = {kind, amt:r2(Number(v.amt)), note:String(v.note||'').slice(0,120), date:String(v.date), ts:Number(v.ts)||0};
   const key = x => typeof x === 'string' ? x.slice(0,40) : '';
-  if (kind === 'spend') { const L = LEGACY[v.cat]; o.cat = L ? L[0] : CK[v.cat] ? v.cat : 'other'; o.sub = String(v.sub || (L ? L[1] : '')).slice(0,40); o.pay = key(v.pay); if (v.grp) o.grp = key(v.grp); }
+  if (kind === 'spend' || kind === 'refund') { const L = LEGACY[v.cat]; o.cat = L ? L[0] : CK[v.cat] ? v.cat : 'other'; o.sub = String(v.sub || (L ? L[1] : '')).slice(0,40); o.pay = key(v.pay); if (v.grp) o.grp = key(v.grp); }
   else if (kind === 'cash') { o.card = key(v.card); o.pay = ''; o.to = v.kind === 'cash' && v.to === 'else' ? 'else' : 'card'; }
   else { o.card = key(v.card); o.pay = kind === 'bill' ? key(v.pay) : ''; }
   return o;
 }
-const valid = v => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v.date) && isFinite(Number(v.amt)) && Number(v.amt) > 0 && (v.kind === 'spend' || v.kind === 'cash' || isCard(v.card));
-const view = () => Object.values(store.items).filter(valid).map(v => ({...clean(v), id:v.id}));
+const valid = v => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v.date) && isFinite(Number(v.amt)) && Number(v.amt) > 0 && (v.kind === 'spend' || v.kind === 'cash' || v.kind === 'refund' || isCard(v.card));
+/* a refund is kept as its own kind but counted as a negative spend, so it lowers that category, month, budget and card balance */
+const view = () => Object.values(store.items).filter(valid).map(v => { const c = {...clean(v), id:v.id}; return c.kind === 'refund' ? {...c, kind:'spend', amt:-c.amt, refund:true} : c; });
 const catName = v => CK[v.cat].n + (v.sub ? ' · ' + v.sub : '');
 function put(id, v) { // v = entry, or null to delete
   if (v === null) delete store.items[id]; else store.items[id] = {...clean(v), id};
@@ -735,9 +739,9 @@ function drawSubs(el, k, sel) {
 }
 function group(label, list, sel, name) { return `<span class="g">${label}</span><div class="r" role="radiogroup" aria-label="${label}">` + list.map(p => radio('pill', p.k, esc(p.s || p.n), sel, name)).join('') + '</div>'; }
 const noPay = '<p class="hint" style="margin:0 0 8px">No ways to pay set up yet. <button class="link" type="button" data-methods>Add them</button></p>';
-function drawPays(el, sel) {
+function drawPays(el, sel, refund) {
   if (!PAY.length) { el.innerHTML = noPay; return; }
-  el.innerHTML = (BANKS.length ? group('Paid from bank or UPI', BANKS, sel, 'pay') : '') + (CARDS.length ? group('Paid by credit card', CARDS, sel, 'pay') : '');
+  el.innerHTML = (BANKS.length ? group(refund ? 'Refunded to bank or UPI' : 'Paid from bank or UPI', BANKS, sel, 'pay') : '') + (CARDS.length ? group(refund ? 'Refunded to credit card' : 'Paid by credit card', CARDS, sel, 'pay') : '');
 }
 function drawBills(el, card, from) {
   if (!CARDS.length) { el.innerHTML = '<p class="hint" style="margin:0 0 8px">Add a credit card first. <button class="link" type="button" data-methods>Add ways to pay</button></p>'; return; }
@@ -764,6 +768,8 @@ function dayLabel(s) {
 const kfmt = n => n >= 1e5 ? (n/1e5).toFixed(n >= 1e6 ? 0 : 1).replace(/\.0$/, '') + 'L' : n >= 1000 ? (n/1000).toFixed(n >= 1e4 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(Math.round(n));
 const COL = ['var(--red)', 'var(--ink)', '#8c8c8c', '#f08a9c', '#c4c4c4'];
 function donut(ranked, total) {
+  ranked = ranked.filter(x => x[1] > 0); total = ranked.reduce((s, x) => s + x[1], 0) || 1;
+  if (!ranked.length) return '';
   const R = 38, C = 2*Math.PI*R; let off = 0, segs = '';
   const parts = ranked.slice(0, 5).map(([, a], i) => [a, COL[i]]);
   const rest = ranked.slice(5).reduce((s, x) => s + x[1], 0);
@@ -919,6 +925,7 @@ function itemHTML(v) {
     const where = v.to === 'card' && isCard(v.card) ? 'credited to card' : 'to wallet or points';
     return `<button type="button" class="item cash" data-id="${esc(v.id)}"><span class="ico">${icon('cash')}</span><span class="w"><b>Cashback${PK[v.card] ? ' · ' + esc(shortName(v.card)) : ''}</b><span>${esc([where, v.note, 'not spending'].filter(Boolean).join(' · '))}</span></span><span class="a">+${esc(money(v.amt))}</span></button>`;
   }
+  if (v.refund) return `<button type="button" class="item refund" data-id="${esc(v.id)}"><span class="ico">${icon(v.cat)}</span><span class="w"><b>${esc(v.note || v.sub || CK[v.cat].n)}</b><span>${esc(['Refund', catName(v), PK[v.pay] ? 'to ' + shortName(v.pay) : ''].filter(Boolean).join(' · '))}</span></span><span class="a">${esc(money(v.amt))}</span></button>`;
   if (v.kind === 'bill') return `<button type="button" class="item bill" data-id="${esc(v.id)}"><span class="ico">${icon('card')}</span><span class="w"><b>Paid ${esc(shortName(v.card))} bill</b><span>${esc([PK[v.pay] ? 'from ' + shortName(v.pay) : '', v.note, 'not spending'].filter(Boolean).join(' · '))}</span></span><span class="a">${esc(money(v.amt))}</span></button>`;
   const title = esc(v.note || v.sub || CK[v.cat].n);
   const subl = [v.note ? catName(v) : v.sub ? CK[v.cat].n : '', v.grp ? 'split' : '', shortName(v.pay)].filter(Boolean).join(' · ');
@@ -932,8 +939,8 @@ function daysHTML(list, allOpen) {
   let h = '';
   for (const [d, vs] of by) {
     const open = allOpen || (dayOpen[d] !== undefined ? dayOpen[d] : d >= ys);
-    const st = sum(vs.filter(v => v.kind === 'spend'));
-    const info = [st ? money(st) + ' spent' : '', `${vs.length} ${vs.length === 1 ? 'entry' : 'entries'}`].filter(Boolean).join(' · ');
+    const st = sum(vs.filter(v => v.kind === 'spend' && !v.refund)), rf = -sum(vs.filter(v => v.refund));
+    const info = [st ? money(st) + ' spent' : '', rf ? money(rf) + ' refunded' : '', `${vs.length} ${vs.length === 1 ? 'entry' : 'entries'}`].filter(Boolean).join(' · ');
     h += `<button type="button" class="day" data-dt="${d}" aria-expanded="${open}"><span class="dl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>${esc(dayLabel(d))}</span><span>${esc(info)}</span></button>`
       + `<div class="dayitems"${open ? '' : ' hidden'}>${vs.map(itemHTML).join('')}</div>`;
   }
@@ -1083,7 +1090,7 @@ function render() {
   const q = $('q').value.trim().toLowerCase();
   const inView = all.filter(v => v.kind !== 'open' && (q || ymOf(v.date) === viewYM));
   const match = v => !filter || (filter.by === 'day' ? v.date === filter.k : filter.by === 'cash' ? v.kind === 'cash' : v.kind === 'spend' && (filter.by === 'cat' ? v.cat === filter.k && (filter.sub === undefined || (v.sub || '') === filter.sub) : (PK[v.pay] ? v.pay : 'none') === filter.k));
-  const text = v => v.kind === 'cash' ? `cashback ${payName(v.card)} ${v.note}` : v.kind === 'bill' ? `card bill ${payName(v.card)} ${payName(v.pay)} ${v.note}` : `${v.note} ${catName(v)} ${payName(v.pay)}`;
+  const text = v => v.kind === 'cash' ? `cashback ${payName(v.card)} ${v.note}` : v.kind === 'bill' ? `card bill ${payName(v.card)} ${payName(v.pay)} ${v.note}` : `${v.refund ? 'refund ' : ''}${v.note} ${catName(v)} ${payName(v.pay)}`;
   const list = inView.filter(v => match(v) && (!q || text(v).toLowerCase().includes(q)));
   list.sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
   rows = list;
@@ -1139,16 +1146,20 @@ drawAllPays();
 $('date').value = todayStr();
 function setMode(m) {
   entryMode = m;
-  $('mSpend').setAttribute('aria-pressed', m === 'spend'); $('mBill').setAttribute('aria-pressed', m === 'bill'); $('mCash').setAttribute('aria-pressed', m === 'cash');
-  $('spendBits').hidden = m !== 'spend'; $('billBits').hidden = m !== 'bill'; $('billHint').hidden = m !== 'bill'; $('cashBits').hidden = m !== 'cash'; $('cashHint').hidden = m !== 'cash';
-  $('addBtn').textContent = m === 'spend' ? 'Add expense' : m === 'bill' ? 'Record bill payment' : 'Add cashback';
+  for (const [id, k] of [['mSpend','spend'], ['mBill','bill'], ['mCash','cash'], ['mRefund','refund']]) $(id).setAttribute('aria-pressed', m === k);
+  const sp = m === 'spend' || m === 'refund';
+  if (m === 'refund' && splitOn) setSplit(false);
+  $('spendBits').hidden = !sp; $('splitBtn').hidden = m === 'refund'; $('billBits').hidden = m !== 'bill'; $('billHint').hidden = m !== 'bill'; $('cashBits').hidden = m !== 'cash'; $('cashHint').hidden = m !== 'cash'; $('refundHint').hidden = m !== 'refund';
+  drawPays($('pays'), pay, m === 'refund');
+  $('addBtn').textContent = m === 'spend' ? 'Add expense' : m === 'bill' ? 'Record bill payment' : m === 'cash' ? 'Add cashback' : 'Add refund';
   $('addBtn').classList.toggle('dark', m !== 'spend');
-  $('amtLbl').textContent = m === 'spend' ? 'Amount in rupees' : m === 'bill' ? 'Bill amount paid' : 'Cashback amount';
+  $('amtLbl').textContent = m === 'spend' ? 'Amount in rupees' : m === 'bill' ? 'Bill amount paid' : m === 'cash' ? 'Cashback amount' : 'Refund amount';
   $('err').textContent = '';
 }
 $('mSpend').addEventListener('click', () => setMode('spend'));
 $('mBill').addEventListener('click', () => setMode('bill'));
 $('mCash').addEventListener('click', () => setMode('cash'));
+$('mRefund').addEventListener('click', () => setMode('refund'));
 $('add').addEventListener('click', e => {
   const b = e.target.closest('[data-g]'); if (!b) return;
   const g = b.dataset.g, k = b.dataset.k;
@@ -1212,6 +1223,16 @@ $('add').addEventListener('submit', e => {
     setSplit(false); sub = ''; drawSubs($('subs'), cat, sub); render();
     toast(`Added ${money(amt)} ${made.length > 1 ? 'split ' + made.length + ' ways' : '· ' + catName(made[0])}${pk ? ' · ' + shortName(pk) : ''}${budgetWarn(view().filter(v => v.kind === 'spend'), ymOf(date), [...new Set(made.map(v => v.cat))])}${goalNote(gBefore, spendsNow())}`, () => { for (const v of made) delete store.items[v.id]; saveLS(); render(); });
     return;
+  }
+  if (entryMode === 'refund') {
+    const item = {id:newId(), kind:'refund', amt, cat, sub, pay:PK[pay] ? pay : '', note, date, ts:Date.now()};
+    put(item.id, item);
+    $('amt').value = ''; $('note').value = ''; $('date').value = todayStr(); $('err').textContent = '';
+    $('amt').blur(); $('note').blur();
+    if (ymOf(date) !== viewYM) { viewYM = ymOf(date); render(); }
+    sub = ''; drawSubs($('subs'), cat, sub);
+    toast(`Added ${money(amt)} refund · ${catName(item)}${PK[item.pay] ? ' · ' + shortName(item.pay) : ''}`, () => put(item.id, null));
+    setMode('spend'); return;
   }
   if (entryMode === 'cash') {
     const item = {id:newId(), kind:'cash', amt, card:PK[cashCard] ? cashCard : '', to:isCard(cashCard) ? cashTo : 'else', note, date, ts:Date.now()};
@@ -1316,11 +1337,11 @@ function openEdit(id) {
   if (!v) return;
   editing = v; ed = {cat:v.cat, sub:v.sub || '', pay:v.pay || '', card:v.card || '', from:v.pay || '', earn:v.card || '', to:v.to || 'card'};
   const bill = v.kind === 'bill', cash = v.kind === 'cash';
-  $('eHead').textContent = bill ? 'Edit bill payment' : cash ? 'Edit cashback' : 'Edit expense';
+  $('eHead').textContent = bill ? 'Edit bill payment' : cash ? 'Edit cashback' : v.refund ? 'Edit refund' : 'Edit expense';
   $('eSpend').hidden = bill || cash; $('eBill').hidden = !bill; $('eCash').hidden = !cash;
   if (cash) drawCash($('eCashB'), ed.earn, ed.to);
   mark($('eCats'), 'cat', ed.cat); drawSubs($('eSubs'), ed.cat, ed.sub); mark($('ePays'), 'pay', ed.pay); mark($('eBills'), 'card', ed.card); mark($('eBills'), 'from', ed.from);
-  $('eAmt').value = String(v.amt); $('eNote').value = v.note || ''; $('eDate').value = v.date; $('eErr').textContent = '';
+  $('eAmt').value = String(Math.abs(v.amt)); $('eNote').value = v.note || ''; $('eDate').value = v.date; $('eErr').textContent = '';
   openSheet('shade');
 }
 $('edit').addEventListener('click', e => {
@@ -1339,7 +1360,7 @@ $('edit').addEventListener('submit', e => {
   const amt = parseAmt($('eAmt').value);
   if (amt === null) { $('eErr').textContent = 'Enter an amount above zero.'; return; }
   const base = {...editing, amt, note:$('eNote').value.trim(), date:$('eDate').value || editing.date};
-  const v = editing.kind === 'bill' ? {...base, card:ed.card, pay:ed.from} : editing.kind === 'cash' ? {...base, card:PK[ed.earn] ? ed.earn : '', to:isCard(ed.earn) ? ed.to : 'else'} : {...base, cat:ed.cat, sub:ed.sub, pay:ed.pay};
+  const v = editing.kind === 'bill' ? {...base, card:ed.card, pay:ed.from} : editing.kind === 'cash' ? {...base, card:PK[ed.earn] ? ed.earn : '', to:isCard(ed.earn) ? ed.to : 'else'} : {...base, cat:ed.cat, sub:ed.sub, pay:ed.pay, kind:editing.refund ? 'refund' : 'spend'};
   put(v.id, v);
   if (ymOf(v.date) !== viewYM) viewYM = ymOf(v.date);
   closeSheets(); render();
@@ -1347,10 +1368,10 @@ $('edit').addEventListener('submit', e => {
 });
 $('eDel').addEventListener('click', () => {
   if (!editing) return;
-  const v = editing;
+  const v = editing, raw = {...store.items[v.id]};
   put(v.id, null);
   closeSheets();
-  toast(v.kind === 'cash' ? `Deleted ${money(v.amt)} cashback` : v.kind === 'bill' ? `Deleted ${money(v.amt)} bill payment` : `Deleted ${money(v.amt)} ${CK[v.cat].n}`, () => put(v.id, v));
+  toast(v.refund ? `Deleted ${money(-v.amt)} refund` : v.kind === 'cash' ? `Deleted ${money(v.amt)} cashback` : v.kind === 'bill' ? `Deleted ${money(v.amt)} bill payment` : `Deleted ${money(v.amt)} ${CK[v.cat].n}`, () => { store.items[v.id] = raw; saveLS(); render(); });
 });
 
 /* ---------- starting balances ---------- */
@@ -1621,7 +1642,7 @@ function csvFor(from, to) { // dates 'YYYY-MM-DD', inclusive
     ? [v.date, 'Cashback', q(PK[v.card] ? payName(v.card) : ''), '', q(v.to === 'card' && isCard(v.card) ? 'Credited to card' : 'Wallet or points'), v.amt, q(v.note||'')]
     : v.kind === 'bill'
     ? [v.date, 'Card bill payment', q(payName(v.card)), '', q(PK[v.pay] ? payName(v.pay) : ''), v.amt, q(v.note||'')]
-    : [v.date, 'Expense', q(CK[v.cat].n), q(v.sub||''), q(PK[v.pay] ? payName(v.pay) : ''), v.amt, q(v.note||'')];
+    : [v.date, v.refund ? 'Refund' : 'Expense', q(CK[v.cat].n), q(v.sub||''), q(PK[v.pay] ? payName(v.pay) : ''), v.amt, q(v.note||'')];
   return {n:list.length, csv:'\ufeff' + ['Date,Type,Category or card,Sub-category,Paid with,Amount (INR),Note', ...list.map(v => line(v).join(','))].join('\r\n')};
 }
 function exportMonths() {
@@ -1753,7 +1774,7 @@ function reportPdf(from, to, words) {
   y += bh + 10;
   // by category
   const cats = {}; for (const v of sp) cats[v.cat] = (cats[v.cat] || 0) + v.amt;
-  const cr = Object.entries(cats).sort((a, b) => b[1] - a[1]);
+  const cr = Object.entries(cats).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
   if (cr.length) {
     heading('By category');
     const max = cr[0][1];
@@ -1781,11 +1802,11 @@ function reportPdf(from, to, words) {
     let title, subl, paid, amt;
     if (v.kind === 'cash') { title = 'Cashback'; subl = [v.to === 'card' && isCard(v.card) ? 'credited to card' : 'wallet or points', v.note].filter(Boolean).join(' · '); paid = PK[v.card] ? shortName(v.card) : ''; amt = '+' + money(v.amt); }
     else if (v.kind === 'bill') { title = `Paid ${shortName(v.card)} bill`; subl = ['not spending', v.note].filter(Boolean).join(' · '); paid = PK[v.pay] ? shortName(v.pay) : ''; amt = money(v.amt); }
-    else { title = v.note || v.sub || CK[v.cat].n; subl = catName(v) + (v.grp ? ' · split' : ''); paid = PK[v.pay] ? shortName(v.pay) : ''; amt = money(v.amt); }
+    else { title = v.note || v.sub || CK[v.cat].n; subl = (v.refund ? 'Refund · ' : '') + catName(v) + (v.grp ? ' · split' : ''); paid = PK[v.pay] ? shortName(v.pay) : ''; amt = money(v.amt); }
     ctx.fillStyle = INK; ctx.font = font(600, 22); ctx.fillText(fit(title, CW - 480), M, y + 26);
     ctx.fillStyle = MUTE; ctx.font = font(400, 18); ctx.fillText(fit(subl, CW - 480), M, y + 50);
     ctx.fillStyle = MUTE; ctx.font = font(500, 20); ctx.fillText(fit(paid, 240), M + CW - 440, y + 26);
-    ctx.fillStyle = v.kind === 'spend' ? INK : MUTE; ctx.font = font(700, 22); right(amt, M + CW, y + 26);
+    ctx.fillStyle = v.kind === 'spend' && !v.refund ? INK : MUTE; ctx.font = font(700, 22); right(amt, M + CW, y + 26);
     ctx.fillStyle = LINE; ctx.fillRect(M, y + 62, CW, 1); y += 64;
   }
   need(60); ctx.fillStyle = MUTE; ctx.font = font(400, 18);
