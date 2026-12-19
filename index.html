@@ -276,6 +276,29 @@ button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
 .emi .emore .s{display:block;font-size:13px;color:var(--mute)}
 .emi .emore .link{min-height:36px;font-size:14px}
 .emi .track{height:6px;margin:6px 0 4px}
+#report{display:none}
+@media print{
+  @page{margin:12mm}
+  html,body{background:#fff!important}
+  body>*:not(#report){display:none!important}
+  #report{display:block;color:#0b0b0b;background:#fff;font:10.5pt/1.4 Archivo,system-ui,-apple-system,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .rp-band{background:#e4002b;color:#fff;border-radius:10px;padding:16px 18px 14px}
+  .rp-band h1{font-size:24pt;font-stretch:112%;font-weight:800;margin:0}
+  .rp-band p{margin:4px 0 0;font-size:11pt;font-weight:600}
+  .rp-tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 14px;margin:14px 0 4px;padding-top:10px;border-top:1px solid rgba(255,255,255,.6)}
+  .rp-tot span{display:block;font-size:8.5pt;font-weight:600;opacity:.9}
+  .rp-tot b{font-size:14pt;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums}
+  .rp h2{font-size:14pt;font-stretch:112%;font-weight:800;margin:18px 0 6px;border-top:3px solid #0b0b0b;padding-top:6px}
+  .rp table{width:100%;border-collapse:collapse}
+  .rp td,.rp th{padding:4px 2px;border-bottom:1px solid #e4e4e4;text-align:left;vertical-align:top}
+  .rp th{font-size:8.5pt;color:#666;font-weight:700}
+  .rp td.n,.rp th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .rp tr.dh td{background:#f6f6f6;font-weight:700;border-bottom:2px solid #e4002b;break-after:avoid}
+  .rp tr{break-inside:avoid}
+  .rp .m{color:#666;font-size:9pt}
+  .rp .rpbar{height:6px;background:#e4002b;border-radius:3px}
+  .rp .foot{margin-top:14px;color:#666;font-size:8.5pt}
+}
 </style>
 </head>
 <body>
@@ -431,12 +454,14 @@ button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
       <div class="mlist">
         <button type="button" id="backup"><span>Back up</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         <button type="button" data-import><span>Restore or import</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-        <button type="button" id="copy"><span id="copyTxt">Copy month as CSV</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button type="button" id="copy"><span>Export as CSV</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       </div>
       <p class="hint" id="where"></p>
     </section>
 </main>
 </div>
+
+<div id="report" aria-hidden="true"></div>
 
 <nav class="tabbar" aria-label="Sections">
   <button type="button" data-go="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg><span>Home</span></button>
@@ -543,6 +568,26 @@ button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
     <p class="hint">Banks often don’t count EMIs, fees, GST or fuel. Check your card’s terms and pick what to leave out.</p>
     <p class="err" id="gErr" role="alert"></p>
     <div class="acts"><button class="del" type="button" id="gDel">Delete</button><button class="go dark" type="submit">Save offer</button></div>
+  </form>
+</div>
+
+<div class="shade" id="xShade" hidden>
+  <form class="sheet" id="xForm" role="dialog" aria-modal="true" aria-labelledby="xHead" autocomplete="off" novalidate>
+    <div class="hd"><h2 id="xHead">Export as CSV</h2><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="hint" style="margin:0 0 10px">Every expense, card bill payment and cashback in the period you pick, as a PDF report or a CSV file for Numbers, Excel or Google Sheets.</p>
+    <div class="seg" id="xMode" role="group" aria-label="Export by" style="margin:0 0 14px;display:flex;flex-wrap:wrap"><button type="button" data-x="day" aria-pressed="false">Day</button><button type="button" data-x="month" aria-pressed="true">Month</button><button type="button" data-x="year" aria-pressed="false">Year</button><button type="button" data-x="range" aria-pressed="false">Range</button><button type="button" data-x="all" aria-pressed="false">Everything</button></div>
+    <div data-xp="day" hidden><label class="cap" for="xDay">Day</label><input class="field" id="xDay" type="date"></div>
+    <div data-xp="month"><label class="cap" for="xMonth">Month</label><select class="field" id="xMonth"></select></div>
+    <div data-xp="year" hidden><label class="cap" for="xYear">Year</label><select class="field" id="xYear"></select></div>
+    <div data-xp="range" class="two" style="margin-top:0" hidden>
+      <div><label class="cap" for="xFrom">From month</label><select class="field" id="xFrom"></select></div>
+      <div><label class="cap" for="xTo">To month</label><select class="field" id="xTo"></select></div>
+    </div>
+    <p class="hint" id="xCount" aria-live="polite"></p>
+    <p class="err" id="xErr" role="alert"></p>
+    <div class="two" style="margin-top:4px"><button class="go" type="button" id="xPdf" style="margin:0">PDF report</button><button class="go dark" type="submit" style="margin:0">CSV file</button></div>
+    <p class="hint">The PDF report opens your phone’s print screen. Tap Share or Save to Files there to keep it as a PDF. The CSV file is plain data for a spreadsheet.</p>
+    <button class="link" type="button" id="xCopy">Copy the CSV instead</button>
   </form>
 </div>
 
@@ -1083,7 +1128,6 @@ function render() {
   }
   { const c = all.filter(v => v.kind === 'cash'), cm = sum(c.filter(v => ymOf(v.date) === curYM));
     $('cbLine').hidden = !c.length; $('cbLine').textContent = `${money(cm)} cashback gained this month · ${money(sum(c))} in total`; }
-  $('copyTxt').textContent = `Copy ${monthName(viewYM)} as CSV`;
 
   // footer
   const n = Object.keys(store.items).length;
@@ -1279,7 +1323,7 @@ document.addEventListener('click', e => {
 
 /* ---------- sheets ---------- */
 const openSheet = id => { $(id).hidden = false; const x = $(id).querySelector('.x'); if (x) x.focus(); };
-const SHADES = ['shade','obShade','mShade','iShade','cdShade','emiShade','bShade','gShade'];
+const SHADES = ['shade','obShade','mShade','iShade','cdShade','emiShade','bShade','gShade','xShade'];
 const closeSheets = () => { for (const id of SHADES) $(id).hidden = true; editing = null; };
 for (const id of SHADES) $(id).addEventListener('click', e => { if (e.target === $(id) || e.target.closest('[data-close]')) closeSheets(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
@@ -1603,18 +1647,100 @@ $('iForm').addEventListener('submit', async e => {
   toast('Imported ' + (bits.length > 1 ? bits.slice(0, -1).join(', ') + ' and ' + bits[bits.length-1] : bits[0]));
 });
 
-/* ---------- copy CSV ---------- */
-$('copy').addEventListener('click', async () => {
-  const mon = view().filter(v => v.kind !== 'open' && ymOf(v.date) === viewYM).sort((a, b) => a.date.localeCompare(b.date) || a.ts - b.ts);
+/* ---------- export CSV: a day, a month, a year, a range of months or everything ---------- */
+function csvFor(from, to) { // dates 'YYYY-MM-DD', inclusive
+  const list = view().filter(v => v.kind !== 'open' && v.date >= from && v.date <= to).sort((a, b) => a.date.localeCompare(b.date) || a.ts - b.ts);
   const q = s => `"${String(s).replace(/"/g, '""')}"`;
   const line = v => v.kind === 'cash'
-    ? [v.date, 'Cashback', q(payName(v.card)), '', q(v.to === 'card' && isCard(v.card) ? 'Credited to card' : 'Wallet or points'), v.amt, q(v.note||'')]
+    ? [v.date, 'Cashback', q(PK[v.card] ? payName(v.card) : ''), '', q(v.to === 'card' && isCard(v.card) ? 'Credited to card' : 'Wallet or points'), v.amt, q(v.note||'')]
     : v.kind === 'bill'
-    ? [v.date, 'Card bill payment', q(payName(v.card)), '', q(payName(v.pay)), v.amt, q(v.note||'')]
-    : [v.date, 'Expense', q(CK[v.cat].n), q(v.sub||''), q(payName(v.pay)), v.amt, q(v.note||'')];
-  const csv = ['Date,Type,Category or card,Sub-category,Paid with,Amount (INR),Note', ...mon.map(v => line(v).join(','))].join('\n');
-  try { await navigator.clipboard.writeText(csv); toast(`Copied ${mon.length} ${mon.length===1?'entry':'entries'} for ${monthName(viewYM)}`); }
-  catch (e) { toast('Copying isn’t allowed here'); }
+    ? [v.date, 'Card bill payment', q(payName(v.card)), '', q(PK[v.pay] ? payName(v.pay) : ''), v.amt, q(v.note||'')]
+    : [v.date, 'Expense', q(CK[v.cat].n), q(v.sub||''), q(PK[v.pay] ? payName(v.pay) : ''), v.amt, q(v.note||'')];
+  return {n:list.length, csv:'\ufeff' + ['Date,Type,Category or card,Sub-category,Paid with,Amount (INR),Note', ...list.map(v => line(v).join(','))].join('\r\n')};
+}
+function exportMonths() {
+  const cur = ymOf(todayStr()), first = view().reduce((m, v) => v.kind !== 'open' && ymOf(v.date) < m ? ymOf(v.date) : m, cur);
+  const ms = []; for (let m = first; m <= cur; m = shiftYM(m, 1)) ms.push(m);
+  return ms;
+}
+const monthEnd = ym => ymd(new Date(Number(ym.slice(0,4)), Number(ym.slice(5,7)), 0));
+let xMode = 'month';
+/* [from date, to date, file name, words] for what's picked */
+function xPick() {
+  if (xMode === 'day') { const d = $('xDay').value || todayStr(); return [d, d, `expenses-${d}.csv`, dayLabel(d)]; }
+  if (xMode === 'year') { const y = $('xYear').value; return [`${y}-01-01`, `${y}-12-31`, `expenses-${y}.csv`, y]; }
+  if (xMode === 'all') return ['0000-01-01', '9999-12-31', 'expenses-all.csv', 'everything'];
+  if (xMode === 'range') { let f = $('xFrom').value, t = $('xTo').value; if (f > t) [f, t] = [t, f];
+    return [`${f}-01`, monthEnd(t), f === t ? `expenses-${f}.csv` : `expenses-${f}-to-${t}.csv`, f === t ? monthName(f) : `${monthName(f)} to ${monthName(t)}`]; }
+  const m = $('xMonth').value; return [`${m}-01`, monthEnd(m), `expenses-${m}.csv`, monthName(m)];
+}
+function xUpdate() {
+  for (const b of $('xMode').querySelectorAll('[data-x]')) b.setAttribute('aria-pressed', b.dataset.x === xMode);
+  for (const el of $('xForm').querySelectorAll('[data-xp]')) el.hidden = el.dataset.xp !== xMode;
+  const [f, t, , words] = xPick(), r = csvFor(f, t);
+  $('xCount').textContent = `${r.n} ${r.n === 1 ? 'entry' : 'entries'} in ${words}.`;
+  $('xErr').textContent = '';
+}
+function openExport() {
+  const ms = exportMonths(), cur = ms[ms.length - 1], opts = ms.slice().reverse().map(m => `<option value="${m}">${esc(monthName(m))}</option>`).join('');
+  $('xMonth').innerHTML = opts; $('xFrom').innerHTML = opts; $('xTo').innerHTML = opts;
+  $('xYear').innerHTML = [...new Set(ms.map(m => m.slice(0, 4)))].reverse().map(y => `<option value="${y}">${y}</option>`).join('');
+  const start = ms.includes(viewYM) ? viewYM : cur;
+  $('xMonth').value = start; $('xFrom').value = ms[0]; $('xTo').value = cur;
+  $('xDay').value = todayStr(); $('xDay').max = todayStr();
+  xMode = 'month'; xUpdate(); openSheet('xShade');
+}
+$('copy').addEventListener('click', openExport);
+$('xMode').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (!b) return; xMode = b.dataset.x; xUpdate(); });
+for (const id of ['xDay', 'xMonth', 'xYear', 'xFrom', 'xTo']) { $(id).addEventListener('change', xUpdate); $(id).addEventListener('input', xUpdate); }
+$('xForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const [f, t, name, words] = xPick(), r = csvFor(f, t);
+  if (!r.n) { $('xErr').textContent = `Nothing logged in ${words}.`; return; }
+  try {
+    const file = new File([r.csv], name, {type:'text/csv'});
+    if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:name}); closeSheets(); toast(`Exported ${r.n} ${r.n === 1 ? 'entry' : 'entries'}`); return; }
+  } catch (err) { if (err && err.name === 'AbortError') return; }
+  try {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([r.csv], {type:'text/csv'})); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    closeSheets(); toast(`Saved ${name}`);
+  } catch (err) { $('xErr').textContent = 'Couldn’t make the file here. Try Copy it instead.'; }
+});
+/* PDF report: built in the page and printed, so it works offline; iPhone's print screen saves it as a PDF */
+function reportHTML(from, to, words) {
+  const all = view().filter(v => v.kind !== 'open' && v.date >= from && v.date <= to).sort((a, b) => a.date.localeCompare(b.date) || a.ts - b.ts);
+  const sp = all.filter(v => v.kind === 'spend'), tot = sum(sp);
+  const t = (label, n) => `<div><span>${esc(label)}</span><b>${esc(money(n))}</b></div>`;
+  const cats = {}; for (const v of sp) cats[v.cat] = (cats[v.cat] || 0) + v.amt;
+  const cr = Object.entries(cats).sort((a, b) => b[1] - a[1]), max = cr.length ? cr[0][1] : 1;
+  let h = `<div class="rp"><div class="rp-band"><h1>Expenses</h1><p>${esc(words.charAt(0).toUpperCase() + words.slice(1))}${all.length ? ` · ${esc(dayLabel(all[0].date))} to ${esc(dayLabel(all[all.length-1].date))}` : ''}</p>`
+    + `<div class="rp-tot">${t('Spent', tot)}${t('On credit cards', sum(sp.filter(v => isCard(v.pay))))}${t('From bank and UPI', sum(sp.filter(v => isBank(v.pay))))}${t('Card bills paid', sum(all.filter(v => v.kind === 'bill')))}${t('Cashback gained', sum(all.filter(v => v.kind === 'cash')))}<div><span>Entries</span><b>${all.length}</b></div></div></div>`;
+  if (cr.length) h += '<h2>By category</h2><table><thead><tr><th>Category</th><th style="width:40%"></th><th class="n">Amount</th><th class="n">Share</th></tr></thead><tbody>'
+    + cr.map(([k, a]) => `<tr><td>${esc(CK[k].n)}</td><td><div class="rpbar" style="width:${Math.max(2, a / max * 100).toFixed(1)}%"></div></td><td class="n">${esc(money(a))}</td><td class="n">${Math.round(a / tot * 100)}%</td></tr>`).join('') + '</tbody></table>';
+  h += '<h2>Entries by day</h2><table><thead><tr><th>What</th><th>Paid with</th><th class="n">Amount</th></tr></thead><tbody>';
+  let last = '';
+  for (const v of all) {
+    if (v.date !== last) { last = v.date; const ds = sum(all.filter(x => x.date === v.date && x.kind === 'spend')); h += `<tr class="dh"><td colspan="2">${esc(parseD(v.date).toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short', year:'numeric'}))}</td><td class="n">${ds ? esc(money(ds)) + ' spent' : ''}</td></tr>`; }
+    if (v.kind === 'cash') h += `<tr><td>Cashback<div class="m">${esc([v.to === 'card' && isCard(v.card) ? 'credited to card' : 'wallet or points', v.note].filter(Boolean).join(' · '))}</div></td><td>${esc(PK[v.card] ? shortName(v.card) : '')}</td><td class="n">+${esc(money(v.amt))}</td></tr>`;
+    else if (v.kind === 'bill') h += `<tr><td>Paid ${esc(shortName(v.card))} bill<div class="m">${esc(['not spending', v.note].filter(Boolean).join(' · '))}</div></td><td>${esc(PK[v.pay] ? shortName(v.pay) : '')}</td><td class="n">${esc(money(v.amt))}</td></tr>`;
+    else h += `<tr><td>${esc(v.note || v.sub || CK[v.cat].n)}<div class="m">${esc(catName(v))}${v.grp ? ' · split' : ''}</div></td><td>${esc(PK[v.pay] ? shortName(v.pay) : '')}</td><td class="n">${esc(money(v.amt))}</td></tr>`;
+  }
+  return h + `</tbody></table><p class="foot">Made with Expenses on ${esc(new Date().toLocaleDateString('en-IN', {day:'numeric', month:'long', year:'numeric'}))}. Card bill payments and cashback aren’t counted as spending.</p></div>`;
+}
+$('xPdf').addEventListener('click', () => {
+  const [f, t, , words] = xPick(), r = csvFor(f, t);
+  if (!r.n) { $('xErr').textContent = `Nothing logged in ${words}.`; return; }
+  $('report').innerHTML = reportHTML(f, t, words);
+  if (typeof print !== 'function') { $('xErr').textContent = 'This phone can’t print from here. Use the CSV file instead.'; return; }
+  closeSheets();
+  setTimeout(() => { try { print(); } catch (e) { toast('Couldn’t open the print screen'); } }, 50);
+});
+$('xCopy').addEventListener('click', async () => {
+  const [f, t] = xPick(), r = csvFor(f, t);
+  try { await navigator.clipboard.writeText(r.csv.replace(/^\ufeff/, '')); closeSheets(); toast(`Copied ${r.n} ${r.n === 1 ? 'entry' : 'entries'}`); }
+  catch (err) { $('xErr').textContent = 'Copying isn’t allowed here. Use Save CSV file.'; }
 });
 
 /* keep "today" right if the app stays open past midnight */
