@@ -190,6 +190,38 @@ input[type=date].field{width:auto;min-width:150px}
 .toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;font-size:15px;z-index:30;width:max-content;max-width:calc(100vw - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .toast button{border:0;background:var(--red);color:#fff;border-radius:10px;padding:0 14px;min-height:40px;font-weight:700;flex:none}
 @media(prefers-reduced-motion:no-preference){.toast{animation:up .2s ease-out}@keyframes up{from{opacity:0;transform:translate(-50%,8px)}}}
+.hdl{display:flex;gap:14px;flex-wrap:wrap;justify-content:flex-end}
+.card .d{grid-column:1/-1;font-size:13px;font-weight:600}
+.card .d.soon{color:var(--red)}
+.emi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 0;color:var(--ink)}
+.emi b{font-weight:700}
+.emi .v{font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums;font-size:19px;text-align:right;white-space:nowrap}
+.emi .s{font-size:13px;color:var(--mute);grid-column:1}
+.emi .s.w{grid-column:1/-1}
+.emi .l{grid-column:2;justify-self:end;font-size:13px;font-weight:700;white-space:nowrap}
+.emi .track{grid-column:1/-1;height:6px;margin:6px 0 2px}
+.emi.done{opacity:.55}
+.bud{margin-top:14px;padding:4px 14px 10px;border-radius:12px;background:var(--chip)}
+.bud.none{background:none;padding:0}
+.bud .bh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bud .bh b{font-weight:700}
+.lim{padding:8px 0}
+.lim .t{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.lim .t b{font-variant-numeric:tabular-nums}
+.lim .t em{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums;margin-left:4px;font-size:13px}
+.lim .track{background:var(--bg)}
+.lim.near .fill{background:#d98a00}
+.lim.over .fill{background:var(--red)}
+.lim .st{font-size:13px;font-weight:700;margin-top:4px}
+.lim.near .st{color:#b36f00}
+.lim.over .st,.lim.over .t b{color:var(--red)}
+@media(prefers-color-scheme:dark){.lim.near .st{color:#f0a930}}
+.cdr{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.cdr b{font-weight:600}
+.cdr.h{border:0;padding-bottom:0;font-size:13px;font-weight:600;color:var(--mute)}
+.cdr select.field{padding:0 8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+.two label.cap{margin-top:0}
 </style>
 </head>
 <body>
@@ -262,9 +294,14 @@ input[type=date].field{width:auto;min-width:150px}
     </section>
 
     <section aria-labelledby="cHead">
-      <div class="hd"><h2 id="cHead">Card balances</h2><button class="link" type="button" id="obBtn">Starting balances</button></div>
+      <div class="hd"><h2 id="cHead">Card balances</h2><div class="hdl"><button class="link" type="button" id="cdBtn">Bill dates</button><button class="link" type="button" id="obBtn">Starting balances</button></div></div>
       <div class="owe"><b class="mtot num" id="oweTotal"><small>₹</small>0</b><span>owed on your cards</span></div>
       <div class="cards" id="cards"></div>
+    </section>
+
+    <section aria-labelledby="emiHead">
+      <div class="hd"><h2 id="emiHead">EMIs</h2><button class="link" type="button" id="emiAdd">Add EMI</button></div>
+      <div id="emis"></div>
     </section>
   </div>
 
@@ -279,6 +316,7 @@ input[type=date].field{width:auto;min-width:150px}
       </div>
       <div class="mline"><b class="mtot num" id="mTotal"><small>₹</small>0</b><span class="mname" id="mName"></span></div>
       <button type="button" class="habit" id="habit" aria-pressed="false" hidden><span><b>Bad habits</b><span id="habitSub"></span></span><b class="num" id="habitAmt">₹0</b></button>
+      <div class="bud none" id="bud"></div>
       <div class="seg" id="seg" role="group" aria-label="Show spending by"><button type="button" data-by="cat" aria-pressed="true">Category</button><button type="button" data-by="pay" aria-pressed="false">Paid with</button><button type="button" data-by="day" aria-pressed="false">Days</button><button type="button" data-by="month" aria-pressed="false">Months</button></div>
       <div id="viz"></div>
       <div class="bars" id="bars"></div>
@@ -358,6 +396,45 @@ input[type=date].field{width:auto;min-width:150px}
   </form>
 </div>
 
+<div class="shade" id="cdShade" hidden>
+  <form class="sheet" id="cdForm" role="dialog" aria-modal="true" aria-labelledby="cdHead" autocomplete="off" novalidate>
+    <div class="hd"><h2 id="cdHead">Bill dates</h2><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="hint" style="margin:0 0 8px">The day of the month each card’s bill (statement) is made, and the day payment is due. Your card statement shows both.</p>
+    <div id="cdRows"></div>
+    <button class="go dark" type="submit">Save dates</button>
+  </form>
+</div>
+
+<div class="shade" id="emiShade" hidden>
+  <form class="sheet" id="emiForm" role="dialog" aria-modal="true" aria-labelledby="emiFHead" autocomplete="off" novalidate>
+    <div class="hd"><h2 id="emiFHead">Add EMI</h2><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <label class="cap" for="emiName">Name</label>
+    <input class="field" id="emiName" maxlength="40" placeholder="Like Phone EMI">
+    <div class="two">
+      <div><label class="cap" for="emiAmt">Monthly installment</label><input class="field" id="emiAmt" inputmode="decimal" placeholder="₹0"></div>
+      <div><label class="cap" for="emiCard">Paid with</label><select class="field" id="emiCard"></select></div>
+      <div><label class="cap" for="emiTotal">Total installments</label><input class="field" id="emiTotal" inputmode="numeric" placeholder="Like 12"></div>
+      <div><label class="cap" for="emiPaid">Billed so far</label><input class="field" id="emiPaid" inputmode="numeric" placeholder="0"></div>
+      <div><label class="cap" for="emiDay">Billed on day</label><select class="field" id="emiDay"></select></div>
+    </div>
+    <p class="hint">Billed so far counts installments already on your card bills, including this month’s if it’s already shown. Leave the total empty if you don’t know it yet.</p>
+    <p class="err" id="emiErr" role="alert"></p>
+    <div class="acts"><button class="del" type="button" id="emiDel">Delete</button><button class="go dark" type="submit">Save EMI</button></div>
+  </form>
+</div>
+
+<div class="shade" id="bShade" hidden>
+  <form class="sheet" id="bForm" role="dialog" aria-modal="true" aria-labelledby="bHead" autocomplete="off" novalidate>
+    <div class="hd"><h2 id="bHead">Monthly budget</h2><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="hint" style="margin:0 0 8px">Limits apply to every month. Leave a box empty for no limit. You can still add expenses after a limit is passed; the app just shows how far over you are.</p>
+    <div class="ob"><b>All spending</b><input class="field" id="bMonth" inputmode="decimal" placeholder="₹ no limit" aria-label="Limit for all spending in a month"></div>
+    <span class="g" style="margin-top:14px">Limits by category, optional</span>
+    <div id="bRows"></div>
+    <p class="err" id="bErr" role="alert"></p>
+    <button class="go dark" type="submit">Save budget</button>
+  </form>
+</div>
+
 <div class="toast" id="toast" role="status" hidden><span id="toastTxt"></span><button type="button" id="toastBtn">Undo</button></div>
 
 <script>
@@ -410,10 +487,36 @@ const smooth = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'a
 
 /* ---------- storage: everything stays in this browser's storage on the phone ----------
    store = {items:{<id>: entry}, pay:[{k, n, s, t:'bank'|'card'}], lastBackup}
-   entry kinds: 'spend' (cat, pay), 'bill' (card, pay = bank it was paid from; not spending), 'open' (card starting balance). */
+   entry kinds: 'spend' (cat, pay), 'bill' (card, pay = bank it was paid from; not spending), 'open' (card starting balance).
+   Also: cardDays {<card key>: {bill, due}} (days of the month), emis [{id, n, card, amt, total, first:'YYYY-MM', day}],
+   budget {month, cats:{<cat>: limit}}. EMIs and budgets never change spending or card balances. */
 const LS = 'expense-tracker.offline.v1';
-let store = {items:{}, pay:[], lastBackup:0};
-try { const s = JSON.parse(lsGet(LS) || 'null'); if (s && typeof s === 'object') store = {items:s.items && typeof s.items === 'object' ? s.items : {}, pay:Array.isArray(s.pay) ? s.pay : [], lastBackup:Number(s.lastBackup)||0}; } catch (e) {}
+const dayN = v => { const n = Math.round(Number(v)); return n >= 1 && n <= 31 ? n : 0; };
+function normDays(o) {
+  const r = {};
+  if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (!v || typeof v !== 'object') continue; const b = dayN(v.bill), d = dayN(v.due); if (b || d) r[String(k).slice(0,40)] = {bill:b, due:d}; }
+  return r;
+}
+function cleanEmi(e) {
+  if (!e || typeof e !== 'object' || typeof e.id !== 'string' || !e.id) return null;
+  const amt = parseAmt(e.amt), first = /^\d{4}-(0[1-9]|1[0-2])$/.test(e.first) ? e.first : null;
+  if (!amt || !first) return null;
+  const total = Math.round(Number(e.total));
+  return {id:e.id.slice(0,40), n:String(e.n || '').trim().slice(0,40) || 'EMI', card:typeof e.card === 'string' ? e.card.slice(0,40) : '', amt, total:total >= 1 && total <= 600 ? total : 0, first, day:dayN(e.day) || 1};
+}
+function normBudget(b) {
+  const r = {month:0, cats:{}};
+  if (b && typeof b === 'object') { r.month = parseAmt(b.month) || 0; if (b.cats && typeof b.cats === 'object') for (const [k, v] of Object.entries(b.cats)) { const a = parseAmt(v); if (CK[k] && a) r.cats[k] = a; } }
+  return r;
+}
+function normStore(s) {
+  return {items:s.items && typeof s.items === 'object' ? s.items : {}, pay:Array.isArray(s.pay) ? s.pay : [], lastBackup:Number(s.lastBackup)||0,
+    seeded:Number(s.seeded)||0, cardDays:normDays(s.cardDays), emis:(Array.isArray(s.emis) ? s.emis : []).map(cleanEmi).filter(Boolean), budget:normBudget(s.budget)};
+}
+let store = normStore({});
+try { const s = JSON.parse(lsGet(LS) || 'null'); if (s && typeof s === 'object') store = normStore(s); } catch (e) {}
+/* first run of the budget feature: start with a ₹1,00,000 monthly limit, changeable under Budget */
+if (store.seeded < 1) { if (!store.budget.month && !Object.keys(store.budget.cats).length) store.budget.month = 100000; store.seeded = 1; try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) {} }
 function saveLS() {
   try { localStorage.setItem(LS, JSON.stringify(store)); return true; }
   catch (e) { toast('Couldn’t save on this phone. Storage may be full.'); return false; }
@@ -539,6 +642,60 @@ function balances(all) {
   return b;
 }
 
+/* ---------- dates for bills and EMIs ---------- */
+const dayIn = (y, m0, d) => new Date(y, m0, Math.min(d, new Date(y, m0+1, 0).getDate())); // clamps 31 to the month's last day
+const today0 = () => parseD(todayStr());
+const dshort = d => d.toLocaleDateString('en-IN', {day:'numeric', month:'short'});
+const mlong = d => d.toLocaleDateString('en-IN', {month:'short', year:'numeric'});
+const inDays = (d, t) => Math.round((d - t) / 864e5);
+const whenTxt = n => n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`;
+/* next bill (statement) and due date for a card, seen from day t */
+function cardDue(cd, t) {
+  if (!cd || (!cd.bill && !cd.due)) return null;
+  const nextOn = (day, from) => { let d = dayIn(from.getFullYear(), from.getMonth(), day); if (d < from) d = dayIn(from.getFullYear(), from.getMonth()+1, day); return d; };
+  if (!cd.due) return {S:nextOn(cd.bill, t), D:null, out:false};
+  const D = nextOn(cd.due, t);
+  let S = null;
+  if (cd.bill) { S = dayIn(D.getFullYear(), D.getMonth(), cd.bill); if (S >= D) S = dayIn(D.getFullYear(), D.getMonth()-1, cd.bill); }
+  return {S, D, out:!S || S <= t, nextS:cd.bill ? nextOn(cd.bill, new Date(t.getFullYear(), t.getMonth(), t.getDate()+1)) : null};
+}
+function dueLine(k, all, owe) {
+  const t = today0(), c = cardDue(store.cardDays[k], t);
+  if (!c) return {txt:'', soon:false};
+  if (!c.D) return {txt:`Next bill ${dshort(c.S)}`, soon:false};
+  if (c.out && c.S) {
+    const paid = all.filter(v => v.kind === 'bill' && v.card === k && v.date >= ymd(c.S)).map(v => v.date).sort().pop();
+    if (paid) return {txt:`Bill paid ${dshort(parseD(paid))}` + (c.nextS ? ` · next bill ${dshort(c.nextS)}` : ''), soon:false};
+  }
+  if (c.out) { const n = inDays(c.D, t); return {txt:`Bill due ${dshort(c.D)}, ${whenTxt(n)}`, soon:n <= 5 && owe > 0}; }
+  return {txt:`Next bill ${dshort(c.S)} · pay by ${dshort(c.D)}`, soon:false};
+}
+/* EMIs: installment i is billed on 'day' of month first+i */
+function emiInfo(e, t) {
+  const [fy, fm] = e.first.split('-').map(Number);
+  const at = i => dayIn(fy, fm-1+i, e.day);
+  let billed = 0;
+  while ((!e.total || billed < e.total) && billed < 600 && at(billed) <= t) billed++;
+  const left = e.total ? e.total - billed : null;
+  return {billed, left, next:left === 0 ? null : at(billed), end:e.total ? at(e.total-1) : null, owed:left !== null ? r2(left * e.amt) : null};
+}
+/* month of the first installment, from how many are already billed */
+function firstFromBilled(billed, day, t) {
+  const y = t.getFullYear(); let m = t.getMonth();
+  if (dayIn(y, m, day) > t) m--; // m = month of the latest installment that's already billed
+  return ymd(new Date(y, m - Math.max(billed, 0) + 1, 1)).slice(0,7); // with none billed, the next one is the first
+}
+/* budget: state of a limit for a month's spending */
+function limState(spent, lim) { const p = spent / lim; return p > 1 ? 'over' : p >= 0.8 ? 'near' : ''; }
+function budgetWarn(spends, ym, catK) {
+  const mon = spends.filter(v => ymOf(v.date) === ym), B = store.budget;
+  const out = [];
+  if (B.month) { const st = limState(sum(mon), B.month); if (st) out.push([st, st === 'over' ? `${money(sum(mon) - B.month)} over your monthly budget` : 'close to your monthly budget']); }
+  for (const k of catK) if (B.cats[k]) { const sp = sum(mon.filter(v => v.cat === k)), st = limState(sp, B.cats[k]); if (st) out.push([st, st === 'over' ? `${money(sp - B.cats[k])} over the ${CK[k].n} limit` : `close to the ${CK[k].n} limit`]); }
+  out.sort((a, b) => (a[0] === 'over' ? 0 : 1) - (b[0] === 'over' ? 0 : 1));
+  return out.length ? ' · ' + out[0][1].charAt(0).toUpperCase() + out[0][1].slice(1) : '';
+}
+
 let rows = [];
 function render() {
   drawMainCats();
@@ -564,8 +721,31 @@ function render() {
     const x = bal[c.k];
     const subl = [x.spent ? `${money(x.spent)} spent this month` : '', x.paid ? `${money(x.paid)} paid this month` : ''].filter(Boolean).join(' · ') || (x.open ? 'Includes starting balance' : 'Nothing spent this month');
     const val = x.owe < 0 ? `${money(-x.owe)} in credit` : money(x.owe);
-    return `<div class="card"><b>${esc(c.n)}</b><span class="v">${esc(val)}</span><span class="s">${esc(subl)}</span><button type="button" class="p" data-card="${esc(c.k)}" ${x.owe > 0 ? '' : 'disabled'}>Pay bill</button></div>`;
+    const due = dueLine(c.k, all, x.owe);
+    return `<div class="card"><b>${esc(c.n)}</b><span class="v">${esc(val)}</span><span class="s">${esc(subl)}</span><button type="button" class="p" data-card="${esc(c.k)}" ${x.owe > 0 ? '' : 'disabled'}>Pay bill</button>${due.txt ? `<span class="d${due.soon ? ' soon' : ''}">${esc(due.txt)}</span>` : ''}</div>`;
   }).join('') : `<p class="hint">Add your credit cards under Ways you pay to see what you owe on each. <button class="link" type="button" data-methods>Add them</button></p>`;
+
+  // EMIs (only a list of what's left; installments come in as card spends from statements)
+  { const tD = today0();
+    const es = store.emis.map(e => ({...e, ...emiInfo(e, tD)}));
+    const act = es.filter(e => e.left !== 0).sort((a, b) => a.next - b.next), done = es.filter(e => e.left === 0).sort((a, b) => b.end - a.end);
+    const row = e => {
+      const cn = shortName(e.card), pctW = e.total ? Math.min(100, e.billed / e.total * 100) : 0;
+      if (e.left === 0) return `<button type="button" class="emi done" data-emi="${esc(e.id)}"><b>${esc(e.n)}</b><span class="v">${esc(money(e.amt))}</span><span class="s w">${esc([cn, `All ${e.total} paid · finished ${mlong(e.end)}`].filter(Boolean).join(' · '))}</span></button>`;
+      const top = [cn, `next ${dshort(e.next)}`].filter(Boolean).join(' · ');
+      const lt = e.total ? `${e.left} left` : 'Total not set';
+      const bot = e.total ? `${e.billed} of ${e.total} paid · ends ${mlong(e.end)} · ${money(e.owed)} to go` : `${e.billed} paid so far. Tap to add the total installments.`;
+      return `<button type="button" class="emi" data-emi="${esc(e.id)}"><b>${esc(e.n)}</b><span class="v">${esc(money(e.amt))}</span><span class="s">${esc(top)}</span><span class="l">${esc(lt)}</span>${e.total ? `<div class="track"><div class="fill" style="width:${pctW.toFixed(1)}%"></div></div>` : ''}<span class="s w">${esc(bot)}</span></button>`;
+    };
+    if (!es.length) $('emis').innerHTML = '<p class="hint" style="margin-top:0">No EMIs yet. Add one to see how many installments are left and when it ends. <button class="link" type="button" data-emi-new>Add EMI</button></p>';
+    else {
+      const owed = act.reduce((s, e) => s + (e.owed || 0), 0), unk = act.some(e => !e.total);
+      $('emis').innerHTML = `<div class="owe"><b class="mtot num">${bigMoney(act.reduce((s, e) => s + e.amt, 0))}</b><span>a month · ${act.length} running</span></div>`
+        + (act.length ? `<p class="hint" style="margin:4px 0 0">${esc(money(owed))} still to pay${unk ? ', not counting EMIs without a total' : ''}.</p>` : '')
+        + '<div class="cards">' + act.map(row).join('') + done.map(row).join('') + '</div>'
+        + '<p class="hint">Installments still come in as card spends from your statements, so this list doesn’t change your spending or card balances. Tap an EMI to change or delete it.</p>';
+    }
+  }
 
   // month breakdown (spending only)
   const mon = spends.filter(v => ymOf(v.date) === viewYM);
@@ -578,6 +758,24 @@ function render() {
     $('habit').setAttribute('aria-pressed', !!filter && filter.by === 'cat' && filter.k === 'habit');
     $('habitAmt').textContent = money(h);
     $('habitSub').textContent = [h && mTotal ? `${Math.round(h/mTotal*100)}% of spending` : '', `${money(hp)} in ${parseD(pm+'-01').toLocaleDateString('en-IN', {month:'long'})}`].filter(Boolean).join(' · ');
+  }
+  // budget for the month shown (limits apply to every month; nothing is blocked)
+  { const B = store.budget, cl = CATS.filter(c => B.cats[c.k]);
+    const el = $('bud');
+    if (!B.month && !cl.length) { el.className = 'bud none'; el.innerHTML = '<button class="link" type="button" data-budget>Set a monthly budget</button>'; }
+    else {
+      const past = viewYM < curYM;
+      const lim = (name, spent, L) => {
+        const st = limState(spent, L), w = Math.min(100, spent / L * 100);
+        const right = st === 'over' ? `<b>${esc(money(spent - L))} over</b><em>${esc(money(spent))} of ${esc(money(L))}</em>` : `<b>${esc(money(L - spent))} ${past ? 'under' : 'left'}</b><em>of ${esc(money(L))}</em>`;
+        const note = st === 'over' ? 'Over the limit' : st === 'near' ? `Close to the limit: ${Math.round(spent / L * 100)}% used` : '';
+        return `<div class="lim ${st}"><div class="t"><span>${esc(name)}</span><span>${right}</span></div><div class="track"><div class="fill" style="width:${(spent ? Math.max(2, w) : 0).toFixed(1)}%"></div></div>${note ? `<p class="st">${esc(note)}</p>` : ''}</div>`;
+      };
+      el.className = 'bud';
+      el.innerHTML = `<div class="bh"><b>Budget for ${esc(monthName(viewYM).split(' ')[0])}</b><button class="link" type="button" data-budget>Change</button></div>`
+        + (B.month ? lim('All spending', mTotal, B.month) : '')
+        + cl.map(c => lim(c.n, sum(mon.filter(v => v.cat === c.k)), B.cats[c.k])).join('');
+    }
   }
   $('next').disabled = viewYM >= curYM;
   for (const b of $('seg').querySelectorAll('[data-by]')) b.setAttribute('aria-pressed', b.dataset.by === by);
@@ -653,9 +851,10 @@ function render() {
 
 /* ---------- toast ---------- */
 let toastT = null, toastFn = null;
-function toast(msg, fn) {
+function toast(msg, fn, label) {
   $('toastTxt').textContent = msg;
   toastFn = fn || null;
+  $('toastBtn').textContent = label || 'Undo';
   $('toastBtn').hidden = !fn;
   $('toast').hidden = false;
   clearTimeout(toastT);
@@ -743,7 +942,7 @@ $('add').addEventListener('submit', e => {
     $('amt').blur(); $('note').blur();
     if (ymOf(date) !== viewYM) viewYM = ymOf(date);
     setSplit(false); sub = ''; drawSubs($('subs'), cat, sub); render();
-    toast(`Added ${money(amt)} ${made.length > 1 ? 'split ' + made.length + ' ways' : '· ' + catName(made[0])}${pk ? ' · ' + shortName(pk) : ''}`, () => { for (const v of made) delete store.items[v.id]; saveLS(); render(); });
+    toast(`Added ${money(amt)} ${made.length > 1 ? 'split ' + made.length + ' ways' : '· ' + catName(made[0])}${pk ? ' · ' + shortName(pk) : ''}${budgetWarn(view().filter(v => v.kind === 'spend'), ymOf(date), [...new Set(made.map(v => v.cat))])}`, () => { for (const v of made) delete store.items[v.id]; saveLS(); render(); });
     return;
   }
   const item = entryMode === 'spend'
@@ -754,7 +953,7 @@ $('add').addEventListener('submit', e => {
   $('amt').blur(); $('note').blur();
   if (ymOf(date) !== viewYM) { viewYM = ymOf(date); render(); }
   sub = ''; drawSubs($('subs'), cat, sub);
-  if (item.kind === 'spend') toast(`Added ${money(amt)} · ${catName(item)}${PK[item.pay] ? ' · ' + shortName(item.pay) : ''}`, () => put(item.id, null));
+  if (item.kind === 'spend') toast(`Added ${money(amt)} · ${catName(item)}${PK[item.pay] ? ' · ' + shortName(item.pay) : ''}${budgetWarn(view().filter(v => v.kind === 'spend'), ymOf(date), [item.cat])}`, () => put(item.id, null));
   else { toast(`Recorded ${money(amt)} paid to ${shortName(billCard)}`, () => put(item.id, null)); setMode('spend'); }
 });
 $('cards').addEventListener('click', e => {
@@ -794,12 +993,15 @@ $('list').addEventListener('click', e => { const b = e.target.closest('.item'); 
 
 /* ---------- sheets ---------- */
 const openSheet = id => { $(id).hidden = false; const x = $(id).querySelector('.x'); if (x) x.focus(); };
-const closeSheets = () => { for (const id of ['shade','obShade','mShade','iShade']) $(id).hidden = true; editing = null; };
-for (const id of ['shade','obShade','mShade','iShade']) $(id).addEventListener('click', e => { if (e.target === $(id) || e.target.closest('[data-close]')) closeSheets(); });
+const SHADES = ['shade','obShade','mShade','iShade','cdShade','emiShade','bShade'];
+const closeSheets = () => { for (const id of SHADES) $(id).hidden = true; editing = null; };
+for (const id of SHADES) $(id).addEventListener('click', e => { if (e.target === $(id) || e.target.closest('[data-close]')) closeSheets(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
 document.addEventListener('click', e => {
   if (e.target.closest('[data-methods]')) { e.preventDefault(); closeSheets(); openMethods(); }
   else if (e.target.closest('[data-import]')) { e.preventDefault(); closeSheets(); openImport(); }
+  else if (e.target.closest('[data-budget]')) { e.preventDefault(); closeSheets(); openBudget(); }
+  else if (e.target.closest('[data-emi-new]')) { e.preventDefault(); closeSheets(); openEmi(null); }
 });
 
 /* ---------- edit sheet ---------- */
@@ -872,6 +1074,89 @@ $('obForm').addEventListener('submit', e => {
   toast('Starting balances saved');
 });
 
+/* ---------- bill dates ---------- */
+const dayOpts = sel => '<option value="0">Not set</option>' + Array.from({length:31}, (_, i) => `<option value="${i+1}"${sel === i+1 ? ' selected' : ''}>${i+1}</option>`).join('');
+$('cdBtn').addEventListener('click', () => {
+  if (!CARDS.length) { openMethods(); return; }
+  $('cdRows').innerHTML = '<div class="cdr h" aria-hidden="true"><span>Card</span><span>Bill on</span><span>Due on</span></div>'
+    + CARDS.map(c => { const d = store.cardDays[c.k] || {}; return `<div class="cdr" data-k="${esc(c.k)}"><b>${esc(c.n)}</b><select class="field" data-w="bill" aria-label="${esc(c.n)} bill day of the month">${dayOpts(d.bill || 0)}</select><select class="field" data-w="due" aria-label="${esc(c.n)} due day of the month">${dayOpts(d.due || 0)}</select></div>`; }).join('');
+  openSheet('cdShade');
+});
+$('cdForm').addEventListener('submit', e => {
+  e.preventDefault();
+  for (const r of $('cdRows').querySelectorAll('.cdr[data-k]')) {
+    const bill = dayN(r.querySelector('[data-w=bill]').value), due = dayN(r.querySelector('[data-w=due]').value);
+    if (bill || due) store.cardDays[r.dataset.k] = {bill, due}; else delete store.cardDays[r.dataset.k];
+  }
+  saveLS(); closeSheets(); render(); toast('Bill dates saved');
+});
+
+/* ---------- EMIs ---------- */
+let emiEditing = null;
+function openEmi(id) {
+  const e = id ? store.emis.find(x => x.id === id) : null;
+  emiEditing = e ? e.id : null;
+  $('emiFHead').textContent = e ? 'Edit EMI' : 'Add EMI';
+  $('emiDel').hidden = !e;
+  const opts = [...CARDS, ...BANKS];
+  const sel = e ? e.card : (CARDS[0] || {}).k || '';
+  $('emiCard').innerHTML = '<option value="">Not set</option>' + opts.map(p => `<option value="${esc(p.k)}"${p.k === sel ? ' selected' : ''}>${esc(p.s || p.n)}</option>`).join('')
+    + (e && e.card && !PK[e.card] ? `<option value="${esc(e.card)}" selected>Removed</option>` : '');
+  const day = e ? e.day : ((store.cardDays[sel] || {}).bill || dayN(new Date().getDate()));
+  $('emiDay').innerHTML = dayOpts(day).replace('<option value="0">Not set</option>', '');
+  $('emiName').value = e ? e.n : '';
+  $('emiAmt').value = e ? String(e.amt) : '';
+  $('emiTotal').value = e && e.total ? String(e.total) : '';
+  $('emiPaid').value = e ? String(emiInfo(e, today0()).billed) : '';
+  $('emiErr').textContent = '';
+  openSheet('emiShade');
+}
+$('emiAdd').addEventListener('click', () => openEmi(null));
+$('emis').addEventListener('click', e => { const b = e.target.closest('[data-emi]'); if (b) openEmi(b.dataset.emi); });
+$('emiCard').addEventListener('change', () => { if (emiEditing) return; const d = (store.cardDays[$('emiCard').value] || {}).bill; if (d) $('emiDay').value = String(d); });
+$('emiForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const n = $('emiName').value.trim(), amt = parseAmt($('emiAmt').value);
+  const tRaw = $('emiTotal').value.trim(), pRaw = $('emiPaid').value.trim();
+  const total = tRaw ? Number(tRaw) : 0, billed = pRaw ? Number(pRaw) : 0, day = dayN($('emiDay').value) || 1;
+  const err = m => { $('emiErr').textContent = m; };
+  if (!n) return err('Give the EMI a name, like Phone EMI.');
+  if (amt === null) return err('Enter the monthly installment.');
+  if (tRaw && !(Number.isInteger(total) && total >= 1 && total <= 600)) return err('Total installments should be a whole number, like 12.');
+  if (!(Number.isInteger(billed) && billed >= 0 && billed <= 600)) return err('Billed so far should be a whole number, like 3, or 0.');
+  if (total && billed > total) return err('Billed so far can’t be more than the total.');
+  const v = cleanEmi({id:emiEditing || 'e-' + newId(), n, card:$('emiCard').value, amt, total, first:firstFromBilled(billed, day, today0()), day});
+  const i = store.emis.findIndex(x => x.id === v.id);
+  if (i >= 0) store.emis[i] = v; else store.emis.push(v);
+  saveLS(); closeSheets(); render(); toast(i >= 0 ? 'EMI saved' : `Added ${v.n}`);
+});
+$('emiDel').addEventListener('click', () => {
+  const i = store.emis.findIndex(x => x.id === emiEditing); if (i < 0) return;
+  const [v] = store.emis.splice(i, 1);
+  saveLS(); closeSheets(); render();
+  toast(`Deleted ${v.n}`, () => { store.emis.splice(Math.min(i, store.emis.length), 0, v); saveLS(); render(); });
+});
+
+/* ---------- budget ---------- */
+function openBudget() {
+  const B = store.budget;
+  $('bMonth').value = B.month ? String(B.month) : '';
+  $('bRows').innerHTML = CATS.map(c => `<div class="ob"><b>${esc(c.n)}</b><input class="field" data-b="${esc(c.k)}" inputmode="decimal" placeholder="₹ no limit" aria-label="${esc(c.n)} limit" value="${B.cats[c.k] ? esc(String(B.cats[c.k])) : ''}"></div>`).join('');
+  $('bErr').textContent = '';
+  openSheet('bShade');
+}
+$('bForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const read = (raw, name) => { raw = raw.trim(); if (!raw || Number(raw.replace(/[,₹\s]/g, '')) === 0) return 0; const a = parseAmt(raw); if (a === null) throw name; return a; };
+  const nb = {month:0, cats:{}};
+  try {
+    nb.month = read($('bMonth').value, 'all spending');
+    for (const inp of $('bRows').querySelectorAll('[data-b]')) { const a = read(inp.value, CK[inp.dataset.b].n); if (a) nb.cats[inp.dataset.b] = a; }
+  } catch (name) { $('bErr').textContent = `Check the limit for ${name}.`; return; }
+  store.budget = nb; saveLS(); closeSheets(); render();
+  toast(nb.month || Object.keys(nb.cats).length ? 'Budget saved' : 'Budget removed');
+});
+
 /* ---------- ways you pay ---------- */
 function usedKeys() {
   const u = {};
@@ -918,7 +1203,7 @@ $('mForm').addEventListener('submit', e => {
 });
 
 /* ---------- backup, restore and import ---------- */
-function backupText() { return JSON.stringify({app:'expense-tracker', v:1, exported:new Date().toISOString(), pay:store.pay, items:Object.values(store.items)}); }
+function backupText() { return JSON.stringify({app:'expense-tracker', v:2, exported:new Date().toISOString(), pay:store.pay, items:Object.values(store.items), cardDays:store.cardDays, emis:store.emis, budget:store.budget}); }
 function markBackup() { store.lastBackup = Date.now(); saveLS(); render(); }
 $('backup').addEventListener('click', async () => {
   const data = backupText(), name = `expenses-backup-${todayStr()}.json`;
@@ -939,9 +1224,14 @@ $('backup').addEventListener('click', async () => {
 });
 function importData(d) {
   if (!d || typeof d !== 'object') throw new Error('bad');
-  const items = Array.isArray(d.items) ? d.items : (d.items && typeof d.items === 'object' ? Object.values(d.items) : null);
-  if (!items) throw new Error('bad');
-  let methods = 0, n = 0;
+  let items = Array.isArray(d.items) ? d.items : (d.items && typeof d.items === 'object' ? Object.values(d.items) : null);
+  const extra = Array.isArray(d.emis) || (d.cardDays && typeof d.cardDays === 'object') || (d.budget && typeof d.budget === 'object');
+  if (!items && !extra) throw new Error('bad');
+  items = items || [];
+  let methods = 0, n = 0, emis = 0, days = 0, budget = false;
+  { const nd = normDays(d.cardDays); for (const k in nd) { store.cardDays[k] = nd[k]; days++; } }
+  for (const e of Array.isArray(d.emis) ? d.emis : []) { const c = cleanEmi(e); if (!c) continue; const i = store.emis.findIndex(x => x.id === c.id); if (i >= 0) store.emis[i] = c; else store.emis.push(c); emis++; }
+  { const nb = normBudget(d.budget); if (nb.month || Object.keys(nb.cats).length) { store.budget = nb; budget = true; } }
   for (const p of Array.isArray(d.pay) ? d.pay : []) {
     if (!p || typeof p.k !== 'string' || !p.k || typeof p.n !== 'string' || !p.n.trim() || (p.t !== 'card' && p.t !== 'bank')) continue;
     if (store.pay.some(x => x.k === p.k)) continue;
@@ -954,7 +1244,7 @@ function importData(d) {
     if (valid(c)) { store.items[c.id] = c; n++; }
   }
   saveLS(); fixPicks(); drawAllPays(); render();
-  return {n, methods};
+  return {n, methods, emis, days, budget};
 }
 function openImport() { $('iFile').value = ''; $('iText').value = ''; $('iErr').textContent = ''; openSheet('iShade'); }
 $('iForm').addEventListener('submit', async e => {
@@ -966,7 +1256,13 @@ $('iForm').addEventListener('submit', async e => {
   let r;
   try { r = importData(JSON.parse(text)); } catch (err) { $('iErr').textContent = 'That doesn’t look like an expenses backup. Copy it again and paste the whole thing.'; return; }
   closeSheets();
-  toast(`Imported ${r.n} ${r.n===1?'entry':'entries'}` + (r.methods ? ` and ${r.methods} ${r.methods===1?"way":"ways"} to pay` : ''));
+  const bits = [];
+  if (r.n || (!r.emis && !r.days && !r.budget)) bits.push(`${r.n} ${r.n===1?'entry':'entries'}`);
+  if (r.methods) bits.push(`${r.methods} ${r.methods===1?'way':'ways'} to pay`);
+  if (r.emis) bits.push(`${r.emis} ${r.emis===1?'EMI':'EMIs'}`);
+  if (r.days) bits.push(`bill dates for ${r.days} ${r.days===1?'card':'cards'}`);
+  if (r.budget) bits.push('your budget');
+  toast('Imported ' + (bits.length > 1 ? bits.slice(0, -1).join(', ') + ' and ' + bits[bits.length-1] : bits[0]));
 });
 
 /* ---------- copy CSV ---------- */
@@ -986,11 +1282,17 @@ let lastDay = todayStr();
 setInterval(() => { const t = todayStr(); if (t !== lastDay) { const was = lastDay; lastDay = t; if ($('date').value === was) $('date').value = t; if (viewYM === ymOf(was)) viewYM = ymOf(t); render(); } }, 60000);
 
 /* other tabs of the app on the same phone */
-addEventListener('storage', e => { if (e.key === LS) { try { const s = JSON.parse(e.newValue || 'null'); if (s && s.items) { store = {items:s.items, pay:Array.isArray(s.pay) ? s.pay : [], lastBackup:Number(s.lastBackup)||0}; refreshPay(); fixPicks(); drawAllPays(); render(); } } catch (err) {} } });
+addEventListener('storage', e => { if (e.key === LS) { try { const s = JSON.parse(e.newValue || 'null'); if (s && s.items) { store = normStore(s); refreshPay(); fixPicks(); drawAllPays(); render(); } } catch (err) {} } });
 
 /* offline: cache the app on the phone */
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('syncTxt').textContent = 'Works offline'; }).catch(() => {});
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    reg.addEventListener('updatefound', () => {
+      const nw = reg.installing; if (!nw || !navigator.serviceWorker.controller) return;
+      nw.addEventListener('statechange', () => { if (nw.state === 'activated') toast('A new version of the app is ready', () => location.reload(), 'Open it'); });
+    });
+    return navigator.serviceWorker.ready;
+  }).then(() => { $('syncTxt').textContent = 'Works offline'; }).catch(() => {});
 }
 
 render();
