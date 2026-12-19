@@ -148,6 +148,7 @@ input[type=date].field{width:auto;min-width:150px}
 .bar{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 0;border-radius:8px}
 .bar .t{display:flex;justify-content:space-between;gap:10px;font-size:15px}
 .bar .t b{font-variant-numeric:tabular-nums}
+.bar .ov{display:block;font-size:13px;color:var(--red);font-weight:700;margin-top:4px}
 .bar .t em{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums;margin-left:6px;font-size:13px}
 .track{height:10px;background:var(--chip);border-radius:5px;margin-top:6px;overflow:hidden}
 .fill{height:100%;background:var(--ink);border-radius:5px}
@@ -695,13 +696,19 @@ function calendar(mon) {
   return h + '</div><p class="hint">Darker days cost more. Tap a day to see its expenses.</p>';
 }
 function monthsList(spends, curYM, cashes) {
-  const tot = {}, cb = {};
+  const tot = {}, cb = {}, B = store.budget;
+  const overs = m => {
+    const mon = spends.filter(v => ymOf(v.date) === m), out = [];
+    if (B.month && sum(mon) > B.month) out.push('Budget ' + overTxt(sum(mon), B.month));
+    for (const c of CATS) if (B.cats[c.k]) { const sp = sum(mon.filter(v => v.cat === c.k)); if (sp > B.cats[c.k]) out.push(c.n + ' ' + overTxt(sp, B.cats[c.k])); }
+    return out.length ? `<span class="ov">${esc(out.join(' · '))}</span>` : '';
+  };
   for (const v of cashes) cb[ymOf(v.date)] = (cb[ymOf(v.date)]||0) + v.amt;
   for (const v of spends) tot[ymOf(v.date)] = (tot[ymOf(v.date)]||0) + v.amt;
   const ms = [];
   for (let i = 0; i < 12; i++) { const m = shiftYM(curYM, -i); if (i < 6 || tot[m]) ms.push(m); }
   const max = Math.max(1, ...ms.map(m => tot[m] || 0));
-  return ms.map(m => `<button type="button" class="bar${m === viewYM ? ' top' : ''}" data-month="${m}" aria-pressed="${m === viewYM}"><div class="t"><span>${esc(monthName(m))}</span><span><b>${esc(money(tot[m] || 0))}</b>${cb[m] ? `<em>+${esc(money(cb[m]))} back</em>` : ''}</span></div><div class="track"><div class="fill" style="width:${(tot[m] ? Math.max(2, tot[m]/max*100) : 0).toFixed(1)}%"></div></div></button>`).join('')
+  return ms.map(m => `<button type="button" class="bar${m === viewYM ? ' top' : ''}" data-month="${m}" aria-pressed="${m === viewYM}"><div class="t"><span>${esc(monthName(m))}</span><span><b>${esc(money(tot[m] || 0))}</b>${cb[m] ? `<em>+${esc(money(cb[m]))} back</em>` : ''}</span></div><div class="track"><div class="fill" style="width:${(tot[m] ? Math.max(2, tot[m]/max*100) : 0).toFixed(1)}%"></div></div>${overs(m)}</button>`).join('')
     + '<p class="hint">Tap a month to see it by category.' + (Object.keys(cb).length ? ' “Back” is cashback gained that month.' : '') + '</p>';
 }
 
@@ -762,12 +769,14 @@ function firstFromBilled(billed, day, t) {
   return ymd(new Date(y, m - Math.max(billed, 0) + 1, 1)).slice(0,7); // with none billed, the next one is the first
 }
 /* budget: state of a limit for a month's spending */
+const overPct = (spent, lim) => { const p = (spent - lim) / lim * 100; return p < 1 ? 'under 1%' : Math.round(p) + '%'; };
+const overTxt = (spent, lim) => `${money(spent - lim)} over (${overPct(spent, lim)})`;
 function limState(spent, lim) { const p = spent / lim; return p > 1 ? 'over' : p >= 0.8 ? 'near' : ''; }
 function budgetWarn(spends, ym, catK) {
   const mon = spends.filter(v => ymOf(v.date) === ym), B = store.budget;
   const out = [];
-  if (B.month) { const st = limState(sum(mon), B.month); if (st) out.push([st, st === 'over' ? `${money(sum(mon) - B.month)} over your monthly budget` : 'close to your monthly budget']); }
-  for (const k of catK) if (B.cats[k]) { const sp = sum(mon.filter(v => v.cat === k)), st = limState(sp, B.cats[k]); if (st) out.push([st, st === 'over' ? `${money(sp - B.cats[k])} over the ${CK[k].n} limit` : `close to the ${CK[k].n} limit`]); }
+  if (B.month) { const st = limState(sum(mon), B.month); if (st) out.push([st, st === 'over' ? `${money(sum(mon) - B.month)} over your monthly budget (${overPct(sum(mon), B.month)})` : 'close to your monthly budget']); }
+  for (const k of catK) if (B.cats[k]) { const sp = sum(mon.filter(v => v.cat === k)), st = limState(sp, B.cats[k]); if (st) out.push([st, st === 'over' ? `${money(sp - B.cats[k])} over the ${CK[k].n} limit (${overPct(sp, B.cats[k])})` : `close to the ${CK[k].n} limit`]); }
   out.sort((a, b) => (a[0] === 'over' ? 0 : 1) - (b[0] === 'over' ? 0 : 1));
   return out.length ? ' · ' + out[0][1].charAt(0).toUpperCase() + out[0][1].slice(1) : '';
 }
@@ -893,8 +902,8 @@ function render() {
       const past = viewYM < curYM;
       const lim = (name, spent, L) => {
         const st = limState(spent, L), w = Math.min(100, spent / L * 100);
-        const right = st === 'over' ? `<b>${esc(money(spent - L))} over</b><em>${esc(money(spent))} of ${esc(money(L))}</em>` : `<b>${esc(money(L - spent))} ${past ? 'under' : 'left'}</b><em>of ${esc(money(L))}</em>`;
-        const note = st === 'over' ? 'Over the limit' : st === 'near' ? `Close to the limit: ${Math.round(spent / L * 100)}% used` : '';
+        const right = st === 'over' ? `<b>${esc(overTxt(spent, L))}</b><em>${esc(money(spent))} of ${esc(money(L))}</em>` : `<b>${esc(money(L - spent))} ${past ? 'under' : 'left'}</b><em>of ${esc(money(L))}</em>`;
+        const note = st === 'over' ? `Over the limit by ${overPct(spent, L)}` : st === 'near' ? `Close to the limit: ${Math.round(spent / L * 100)}% used` : '';
         return `<div class="lim ${st}"><div class="t"><span>${esc(name)}</span><span>${right}</span></div><div class="track"><div class="fill" style="width:${(spent ? Math.max(2, w) : 0).toFixed(1)}%"></div></div>${note ? `<p class="st">${esc(note)}</p>` : ''}</div>`;
       };
       el.className = 'bud';
@@ -1426,7 +1435,12 @@ function importData(d) {
   items = items || [];
   let methods = 0, n = 0, emis = 0, days = 0, budget = false, goals = 0;
   { const nd = normDays(d.cardDays); for (const k in nd) if (!store.cardDays[k]) { store.cardDays[k] = nd[k]; days++; } } // dates you already set are kept
-  for (const e of Array.isArray(d.emis) ? d.emis : []) { const c = cleanEmi(e); if (!c || store.emis.some(x => x.id === c.id)) continue; store.emis.push(c); emis++; } // EMIs you already have are kept as they are
+  for (const e of Array.isArray(d.emis) ? d.emis : []) {
+    const c = cleanEmi(e); if (!c) continue;
+    const i = store.emis.findIndex(x => x.id === c.id);
+    if (i < 0) { store.emis.push(c); emis++; }
+    else if (!store.emis[i].total && c.total) { store.emis[i] = {...c, n:store.emis[i].n || c.n}; emis++; } // fills in an EMI whose total wasn't set yet; anything you typed in stays
+  }
   for (const g of Array.isArray(d.goals) ? d.goals : []) { const c = cleanGoal(g); if (!c || store.goals.some(x => x.id === c.id)) continue; store.goals.push(c); goals++; }
   { const nb = normBudget(d.budget); if (nb.month || Object.keys(nb.cats).length) { store.budget = nb; budget = true; } }
   for (const p of Array.isArray(d.pay) ? d.pay : []) {
