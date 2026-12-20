@@ -1140,9 +1140,20 @@ function render() {
     };
     bh = ranked.map((x, i) => barHTML(x, i) + (isF(x[0]) ? subHTML(x[0]) : '')).join(''); viz = donut(ranked, mTotal);
   }
-  else for (const [g, label] of [['card','Credit cards'], ['bank','Bank and UPI'], ['none','Not set']]) {
+  else {
+  /* tapping a card or bank shows what it paid for this month, by category */
+  const payCatHTML = (k, all) => {
+    const ct = {};
+    for (const v of mon) if ((PK[v.pay] ? v.pay : 'none') === k) ct[v.cat] = (ct[v.cat] || 0) + v.amt;
+    const cr = Object.entries(ct).sort((a, b) => b[1] - a[1]); if (!cr.length) return '';
+    const top = Math.max(...cr.map(x => x[1]), 1), pick = filter.cat !== undefined;
+    return `<div class="subbars${pick ? ' pick' : ''}">` + cr.map(([c, a]) => `<button type="button" class="bar sb" data-k="${esc(k)}" data-pcat="${esc(c)}" aria-pressed="${pick && filter.cat === c}"><div class="t"><span>${esc(CK[c].n)}</span><span><b>${esc(money(a))}</b><em>${all > 0 ? Math.round(a / all * 100) + '%' : ''}</em></span></div><div class="track"><div class="fill" style="width:${Math.max(2, a / top * 100).toFixed(1)}%"></div></div></button>`).join('') + '</div>';
+  };
+  for (const [g, label] of [['card','Credit cards'], ['bank','Bank and UPI'], ['none','Not set']]) {
     const part = ranked.filter(([k]) => (PK[k] ? PK[k].t : 'none') === g);
-    if (part.length) bh += `<div class="grp"><span>${label}</span><b>${esc(money(part.reduce((s, x) => s + x[1], 0)))}</b></div>` + part.map(barHTML).join('');
+    if (part.length) bh += `<div class="grp"><span>${label}</span><b>${esc(money(part.reduce((s, x) => s + x[1], 0)))}</b></div>` + part.map((x, i) => barHTML(x, i) + (isF(x[0]) ? payCatHTML(x[0], x[1]) : '')).join('');
+  }
+  bh += '<p class="hint">Tap a card or bank to see what it paid for this month.</p>';
   }
   } else if (by === 'day') viz = calendar(mon);
   else bh = monthsList(spends, curYM, all.filter(v => v.kind === 'cash'));
@@ -1153,13 +1164,13 @@ function render() {
   // history
   const q = $('q').value.trim().toLowerCase();
   const inView = all.filter(v => v.kind !== 'open' && (q || ymOf(v.date) === viewYM));
-  const match = v => !filter || (filter.by === 'day' ? v.date === filter.k : filter.by === 'cash' ? v.kind === 'cash' : v.kind === 'spend' && (filter.by === 'cat' ? v.cat === filter.k && (filter.sub === undefined || (v.sub || '') === filter.sub) : (PK[v.pay] ? v.pay : 'none') === filter.k));
+  const match = v => !filter || (filter.by === 'day' ? v.date === filter.k : filter.by === 'cash' ? v.kind === 'cash' : v.kind === 'spend' && (filter.by === 'cat' ? v.cat === filter.k && (filter.sub === undefined || (v.sub || '') === filter.sub) : (PK[v.pay] ? v.pay : 'none') === filter.k && (filter.cat === undefined || v.cat === filter.cat)));
   const text = v => v.kind === 'cash' ? `cashback ${payName(v.card)} ${v.note}` : v.kind === 'bill' ? `card bill ${payName(v.card)} ${payName(v.pay)} ${v.note}` : `${v.refund ? 'refund ' : ''}${v.note} ${catName(v)} ${payName(v.pay)}`;
   const list = inView.filter(v => match(v) && (!q || text(v).toLowerCase().includes(q)));
   list.sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
   rows = list;
   $('filt').hidden = !filter;
-  if (filter) $('filtTxt').textContent = `Showing ${filter.by === 'cash' ? 'cashback' : filter.by === 'day' ? dayLabel(filter.k) : filter.by === 'cat' ? CK[filter.k].n + (filter.sub !== undefined ? ' · ' + (filter.sub || 'no sub-category') : '') : payName(filter.k === 'none' ? '' : filter.k)} only`;
+  if (filter) $('filtTxt').textContent = `Showing ${filter.by === 'cash' ? 'cashback' : filter.by === 'day' ? dayLabel(filter.k) : filter.by === 'cat' ? CK[filter.k].n + (filter.sub !== undefined ? ' · ' + (filter.sub || 'no sub-category') : '') : payName(filter.k === 'none' ? '' : filter.k) + (filter.cat !== undefined ? ' · ' + CK[filter.cat].n : '')} only`;
 
   let html = daysHTML(list, !!q || !!filter);
   if (!list.length) html = inView.length ? `<div class="empty"><b>No matches</b>Try another word, or show all.</div>`
@@ -1355,6 +1366,7 @@ $('seg').addEventListener('click', e => { const b = e.target.closest('[data-by]'
 $('bars').addEventListener('click', e => {
   const b = e.target.closest('.bar'); if (!b) return;
   if (b.dataset.month) { viewYM = b.dataset.month; by = 'cat'; filter = null; render(); $('mHead').scrollIntoView({block:'start', behavior:smooth()}); return; }
+  if (b.dataset.pcat !== undefined) { const c = b.dataset.pcat; filter = filter && filter.cat === c ? {by:'pay', k:b.dataset.k} : {by:'pay', k:b.dataset.k, cat:c}; render(); return; }
   if (b.dataset.sub !== undefined) { const x = b.dataset.sub; filter = filter && filter.sub === x ? {by:'cat', k:b.dataset.k} : {by:'cat', k:b.dataset.k, sub:x}; render(); return; }
   const k = b.dataset.k; filter = filter && filter.by === by && filter.k === k ? null : {by, k}; render();
 });
