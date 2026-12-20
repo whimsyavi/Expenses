@@ -1488,6 +1488,9 @@ $('obBtn').addEventListener('click', () => {
   $('obErr').textContent = '';
   openSheet('obShade');
 });
+/* typing a new amount usually means a fresh reading from the card app, so its date moves to today (it can still be changed) */
+$('obRows').addEventListener('input', e => { const inp = e.target.closest('[data-ob]'); if (!inp) return; const di = [...$('obRows').querySelectorAll('[data-obd]')].find(x => x.dataset.obd === inp.dataset.ob); if (di && !di.dataset.touched) di.value = todayStr(); });
+$('obRows').addEventListener('change', e => { const di = e.target.closest('[data-obd]'); if (di) di.dataset.touched = '1'; });
 $('obForm').addEventListener('submit', e => {
   e.preventDefault();
   const bal = balances(view());
