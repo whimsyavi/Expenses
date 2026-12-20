@@ -261,6 +261,8 @@ input[type=date].field{width:auto;min-width:150px}
 .banner b{font-size:18px;font-stretch:112%;font-weight:800}
 .banner span{font-size:14px;line-height:1.4}
 .banner button{align-self:flex-start;border:2px solid var(--on-red);background:none;color:var(--on-red);border-radius:999px;min-height:42px;padding:0 16px;font-weight:700}
+.obr{padding:10px 0;border-bottom:1px solid var(--line)}
+.obr b{font-weight:600}
 .cdr{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .cdr b{font-weight:600}
 .cdr.h{border:0;padding-bottom:0;font-size:13px;font-weight:600;color:var(--mute)}
@@ -493,7 +495,7 @@ button.day[aria-expanded=false] svg{transform:rotate(-90deg)}
 <div class="shade" id="obShade" hidden>
   <form class="sheet" id="obForm" role="dialog" aria-modal="true" aria-labelledby="obHead" autocomplete="off" novalidate>
     <div class="hd"><h2 id="obHead">Starting balances</h2><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <p class="hint" style="margin:0 0 8px">What you owed on each card before you started logging here. Your card app or last statement shows it. Leave a card empty if it owes nothing.</p>
+    <p class="hint" style="margin:0 0 8px">What you owed on each card on the date beside it: the total outstanding in your card app on that day. Only card entries after that date change the balance; earlier ones are already in this figure. Leave a card empty if it owed nothing.</p>
     <div id="obRows"></div>
     <p class="err" id="obErr" role="alert"></p>
     <button class="go dark" type="submit">Save balances</button>
@@ -840,15 +842,19 @@ function monthsList(spends, curYM, cashes) {
     + '<p class="hint">Tap a month to see it by category.' + (Object.keys(cb).length ? ' “Back” is cashback gained that month.' : '') + '</p>';
 }
 
+/* What you owe on each card. A starting balance is what you owed as of its date, so only card entries after it
+   change the balance; earlier ones are already inside that figure. "Spent/paid this month" still counts the whole month. */
 function balances(all) {
   const b = {};
   for (const c of CARDS) b[c.k] = {owe:0, spent:0, paid:0, cash:0, open:null};
   const curYM = ymOf(todayStr());
+  for (const v of all) if (v.kind === 'open' && b[v.card] && (!b[v.card].open || v.date > b[v.card].open.date || (v.date === b[v.card].open.date && v.ts > b[v.card].open.ts))) b[v.card].open = v;
+  const counts = (k, v) => { const o = b[k] && b[k].open; return !o || v.date > o.date || (v.date === o.date && (Number(v.ts) || 0) > (Number(o.ts) || 0)); };
+  for (const c of CARDS) if (b[c.k].open) b[c.k].owe = b[c.k].open.amt;
   for (const v of all) {
-    if (v.kind === 'spend' && isCard(v.pay)) { b[v.pay].owe += v.amt; if (ymOf(v.date) === curYM) b[v.pay].spent += v.amt; }
-    else if (v.kind === 'bill') { b[v.card].owe -= v.amt; if (ymOf(v.date) === curYM) b[v.card].paid += v.amt; }
-    else if (v.kind === 'open') { b[v.card].owe += v.amt; b[v.card].open = v; }
-    else if (v.kind === 'cash' && b[v.card]) { if (v.to === 'card') b[v.card].owe -= v.amt; if (ymOf(v.date) === curYM) b[v.card].cash += v.amt; }
+    if (v.kind === 'spend' && isCard(v.pay)) { if (counts(v.pay, v)) b[v.pay].owe += v.amt; if (ymOf(v.date) === curYM) b[v.pay].spent += v.amt; }
+    else if (v.kind === 'bill' && b[v.card]) { if (counts(v.card, v)) b[v.card].owe -= v.amt; if (ymOf(v.date) === curYM) b[v.card].paid += v.amt; }
+    else if (v.kind === 'cash' && b[v.card]) { if (v.to === 'card' && counts(v.card, v)) b[v.card].owe -= v.amt; if (ymOf(v.date) === curYM) b[v.card].cash += v.amt; }
   }
   return b;
 }
@@ -1032,7 +1038,7 @@ function render() {
     const subl = [x.spent ? `${money(x.spent)} spent this month` : '', x.paid ? `${money(x.paid)} paid this month` : '', x.cash ? `${money(x.cash)} cashback this month` : ''].filter(Boolean).join(' · ') || (x.open ? 'Includes starting balance' : 'Nothing spent this month');
     const val = x.owe < 0 ? `${money(-x.owe)} in credit` : money(x.owe);
     const due = dueLine(c.k, all, x.owe), open = openCards.includes(c.k);
-    const sb = x.open ? `Starting balance ${money(x.open.amt)}` : 'No starting balance set';
+    const sb = x.open ? `Starting balance ${money(x.open.amt)} on ${dshort(parseD(x.open.date))}` : 'No starting balance set';
     return `<div class="card"><button type="button" class="ch" data-toggle="${esc(c.k)}" aria-expanded="${open}"><b>${esc(c.n)}</b><span class="v">${esc(val)}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
       + (due.txt ? `<span class="d${due.soon ? ' soon' : ''}">${esc(due.txt)}</span>` : '')
       + `<div class="more"${open ? '' : ' hidden'}><span><span class="s">${esc(subl)}</span><span class="s">${esc(sb)}</span></span><button type="button" class="p" data-card="${esc(c.k)}" ${x.owe > 0 ? '' : 'disabled'}>Pay bill</button></div></div>`;
@@ -1460,7 +1466,7 @@ $('eDel').addEventListener('click', () => {
 $('obBtn').addEventListener('click', () => {
   if (!CARDS.length) { openMethods(); return; }
   const bal = balances(view());
-  $('obRows').innerHTML = CARDS.map(c => `<div class="ob"><b>${esc(c.n)}</b><input class="field" data-ob="${esc(c.k)}" inputmode="decimal" placeholder="₹0" aria-label="${esc(c.n)} starting balance" value="${bal[c.k].open ? esc(String(bal[c.k].open.amt)) : ''}"></div>`).join('');
+  $('obRows').innerHTML = CARDS.map(c => { const o = bal[c.k].open; return `<div class="obr"><b>${esc(c.n)}</b><div class="two" style="margin-top:6px"><input class="field" data-ob="${esc(c.k)}" inputmode="decimal" placeholder="₹0" aria-label="${esc(c.n)} starting balance" value="${o ? esc(String(o.amt)) : ''}"><input class="field" type="date" data-obd="${esc(c.k)}" aria-label="${esc(c.n)} owed as of" max="${todayStr()}" value="${o ? esc(o.date) : todayStr()}"></div></div>`; }).join('');
   $('obErr').textContent = '';
   openSheet('obShade');
 });
@@ -1477,9 +1483,13 @@ $('obForm').addEventListener('submit', e => {
   }
   for (const c of CARDS) {
     const o = bal[c.k].open, a = vals[c.k] || 0;
+    const di = [...$('obRows').querySelectorAll('[data-obd]')].find(x => x.dataset.obd === c.k), t = todayStr();
+    const date = di && /^\d{4}-\d{2}-\d{2}$/.test(di.value) && di.value <= t ? di.value : (o ? o.date : t);
+    // as of today: entries already logged today are in the figure. As of an earlier day: the whole day is.
+    const ts = date === t ? Date.now() : parseD(date).getTime() + 864e5 - 1;
     if (o && !a) put(o.id, null);
-    else if (o && a !== o.amt) put(o.id, {...o, amt:a});
-    else if (!o && a) put(newId(), {kind:'open', amt:a, card:c.k, note:'', date:todayStr(), ts:Date.now()});
+    else if (o && (a !== o.amt || date !== o.date)) put(o.id, {...o, amt:a, date, ts:date !== o.date ? ts : o.ts});
+    else if (!o && a) put(newId(), {kind:'open', amt:a, card:c.k, note:'', date, ts});
   }
   closeSheets();
   toast('Starting balances saved');
