@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Spendwise</title>
 <meta name="description" content="A phone expense tracker in rupees that works offline and keeps entries on your phone.">
 <meta name="theme-color" content="#e4002b">
@@ -28,6 +28,9 @@
 @media(prefers-color-scheme:dark){:root{--bg:#0e0e0e;--ink:#f3f3f3;--mute:#9b9b9b;--line:#2a2a2a;--chip:#1c1c1c;--red:#ec1c3f;--shade:rgba(0,0,0,.65)}}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
+/* no pinch or double-tap zoom; every field is 16px or more so iPhone doesn't zoom in when one is tapped */
+html{touch-action:manipulation}
+input,select,textarea{font-size:max(16px,1em)}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -97,7 +100,7 @@ label.cap,.g{display:block;font-size:13px;font-weight:600;color:var(--mute);marg
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:4px}
 .field{height:48px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:0 12px;font-size:16px;width:100%}
 .field:focus{border-color:var(--ink);outline:none}
-textarea.field{height:110px;padding:10px 12px;resize:vertical;font-size:14px}
+textarea.field{height:110px;padding:10px 12px;resize:vertical;font-size:16px}
 input[type=date].field{width:auto;min-width:150px}
 .go{display:block;width:100%;height:54px;margin-top:12px;border:0;border-radius:12px;background:var(--red);color:var(--on-red);font-size:18px;font-weight:700;font-stretch:112%}
 .go.dark{background:var(--ink);color:var(--bg)}
@@ -205,7 +208,7 @@ input[type=date].field{width:auto;min-width:150px}
 .ob{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .ob b{font-weight:600}
 .mrow{display:grid;grid-template-columns:minmax(0,1fr) 128px 44px;gap:8px;align-items:center;padding:6px 0}
-.mrow select.field{padding:0 8px;font-size:15px}
+.mrow select.field{padding:0 8px;font-size:16px}
 .mrow small{grid-column:1/-1;color:var(--mute);font-size:12px;margin-top:-4px}
 
 .toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;font-size:15px;z-index:30;width:max-content;max-width:calc(100vw - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
@@ -714,6 +717,9 @@ function saveLS() {
   catch (e) { toast('Couldn’t save on this phone. Storage may be full.'); return false; }
 }
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+/* iPhone ignores user-scalable=no in some modes, so stop the pinch gesture itself */
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), {passive:false});
+document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, {passive:false});
 
 let PAY = [], PK = {}, CARDS = [], BANKS = [];
 function refreshPay() {
