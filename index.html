@@ -120,7 +120,7 @@ input[type=date].field{width:auto;min-width:150px}
 .card b{font-weight:700}
 .card .v{font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums;font-size:22px;text-align:right}
 .card .s{font-size:13px;color:var(--mute);grid-column:1}
-.card .p{grid-column:2;justify-self:end;border:0;border-radius:999px;background:var(--red);color:#fff;font-weight:700;font-size:14px;min-height:40px;padding:0 14px}
+.card .p{grid-column:2;justify-self:end;border:0;border-radius:999px;background:var(--red);color:#fff;font-weight:700;font-size:14px;min-height:40px;padding:0 14px;white-space:nowrap;flex:none}
 .card .p:disabled{background:var(--chip);color:var(--mute)}
 
 .mnav{display:flex;gap:6px}
@@ -218,7 +218,7 @@ input[type=date].field{width:auto;min-width:150px}
 .card .ch[aria-expanded=true] svg{transform:rotate(180deg)}
 .card .d{display:block;font-size:13px;font-weight:600;margin-top:-2px}
 .card .more{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
-.card .more>span{display:flex;flex-direction:column;gap:2px}
+.card .more>span{display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-width:0}
 .card .more .s{line-height:1.35}
 .cedit{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 12px}
 .card .d.soon{color:var(--red)}
